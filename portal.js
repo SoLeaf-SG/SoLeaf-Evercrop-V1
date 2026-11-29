@@ -34,7 +34,7 @@ function fillUser(user) {
 
 /* Mobile: the sidebar is hidden, so mirror its links in a bottom tab bar */
 function buildTabbar() {
-  const links = [...document.querySelectorAll('.side nav a')];
+  const links = [...document.querySelectorAll('.side nav a:not([hidden])')];
   if (!links.length) return;
   const bar = document.createElement('nav');
   bar.className = 'tabbar'; bar.setAttribute('aria-label', 'Portal');
@@ -68,9 +68,10 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 /* Hash router: each sidebar link (#name) shows the matching [data-view] */
 function initViews(fallback) {
   const views = [...document.querySelectorAll('[data-view]')];
+  const hiddenRoutes = new Set([...document.querySelectorAll('.side nav a[hidden]')].map(link => link.hash.slice(1)));
   const show = () => {
     const want = location.hash.slice(1) || fallback;
-    const view = views.some(v => v.dataset.view === want) ? want : fallback;
+    const view = !hiddenRoutes.has(want) && views.some(v => v.dataset.view === want) ? want : fallback;
     views.forEach(v => v.hidden = v.dataset.view !== view);
     document.querySelectorAll('.side nav a, .tabbar a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + view));
     scrollTo(0, 0);
@@ -377,12 +378,12 @@ function farm(user) {
 
   mountBot({
     placeholder: 'Ask about sales, stock or orders…',
-    quick: ['How are my sales doing?', 'How do I list produce?', 'How do I set up my chatbot?'],
+    quick: ['How are my sales doing?', 'How do I list produce?', 'Where can I see my orders?'],
     greeting: 'Hi! Ask me about your farm’s sales, stock or dashboard.',
     translations: {
-      zh: ['你好！你可以问我有关农场销售、库存或控制面板的问题。', '我的销售表现如何？', '如何上架农产品？', '如何设置聊天机器人？'],
-      ms: ['Hai! Tanya saya tentang jualan, stok atau papan pemuka ladang anda.', 'Bagaimana prestasi jualan saya?', 'Bagaimana saya menyenaraikan hasil?', 'Bagaimana saya menyediakan bot sembang?'],
-      ta: ['வணக்கம்! உங்கள் பண்ணையின் விற்பனை, இருப்பு அல்லது கட்டுப்பாட்டுப் பலகை பற்றிக் கேளுங்கள்.', 'என் விற்பனை எப்படி உள்ளது?', 'விளைபொருட்களை எப்படிப் பட்டியலிடுவது?', 'உரையாடல் உதவியாளரை எப்படி அமைப்பது?']
+      zh: ['你好！你可以问我有关农场销售、库存或控制面板的问题。', '我的销售表现如何？', '如何上架农产品？', '在哪里查看我的订单？'],
+      ms: ['Hai! Tanya saya tentang jualan, stok atau papan pemuka ladang anda.', 'Bagaimana prestasi jualan saya?', 'Bagaimana saya menyenaraikan hasil?', 'Di manakah saya boleh melihat pesanan saya?'],
+      ta: ['வணக்கம்! உங்கள் பண்ணையின் விற்பனை, இருப்பு அல்லது கட்டுப்பாட்டுப் பலகை பற்றிக் கேளுங்கள்.', 'என் விற்பனை எப்படி உள்ளது?', 'விளைபொருட்களை எப்படிப் பட்டியலிடுவது?', 'என் ஆர்டர்களை எங்கே பார்க்கலாம்?']
     },
     getLanguage: () => profile.lang,
     getContext: () => {
