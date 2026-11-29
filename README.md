@@ -45,8 +45,9 @@ and stock counts. Summaries exclude passwords, addresses, account identifiers
 and customer details.
 
 The farm portal's Promotions tab stores percentage codes per farm in the
-browser and sends the selected goal, audience category and optional promo terms
-to Groq to draft a WhatsApp message. The farmer can edit and copy the draft.
+browser. Groq uses the selected goal and audience category to suggest a code,
+discount and expiry, or to draft a WhatsApp message with optional promo terms.
+The farmer can edit suggestions before saving and edit and copy the draft.
 Codes are managed locally and can be applied manually when taking orders.
 
 ## Prototype limits

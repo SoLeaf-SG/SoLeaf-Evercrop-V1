@@ -414,20 +414,26 @@ function initToTop() {
   update();
 }
 
-async function getAIReply(messages, context) {
+async function requestAI(payload) {
   const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages, ...context }),
+    body: JSON.stringify(payload),
     signal: AbortSignal.timeout(20000)
   });
   const data = await response.json();
-  if (!response.ok || typeof data.answer !== 'string') {
+  if (!response.ok) {
     throw new Error(response.status === 429
       ? 'AI chat is busy. Please try again shortly.'
       : 'AI chat is temporarily unavailable. Please try again.');
   }
-  return data.answer;
+  return data;
+}
+
+async function getAIReply(messages, context) {
+  const { answer } = await requestAI({ messages, ...context });
+  if (typeof answer !== 'string') throw new Error('AI chat returned no answer.');
+  return answer;
 }
 
 function initBot() {

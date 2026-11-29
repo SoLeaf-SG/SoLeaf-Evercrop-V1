@@ -46,12 +46,22 @@ function replyLanguage(language) {
 }
 
 function campaignPrompt(campaign, language) {
-  const { goal, audience, promo } = campaign;
+  const { goal, audience, promo, suggestPromo } = campaign;
   if (typeof goal !== 'string' || !Object.hasOwn(CAMPAIGN_GOALS, goal) ||
       typeof audience !== 'string' || !Object.hasOwn(CAMPAIGN_AUDIENCES, audience)) return '';
   if (promo != null && (typeof promo.code !== 'string' || !/^[A-Z0-9_-]{3,20}$/.test(promo.code) ||
       !Number.isInteger(promo.discount) || promo.discount < 1 || promo.discount > 100 ||
       typeof promo.expiry !== 'string' || (promo.expiry !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(promo.expiry)))) return '';
+
+  if (suggestPromo === true) {
+    return `Suggest one promo for an EverCrop farm in Singapore. The goal is to
+${CAMPAIGN_GOALS[goal]}, and the audience is ${CAMPAIGN_AUDIENCES[audience]}.
+Return only a JSON object with keys "code", "discount", and "validDays".
+The code must be short, memorable, and use 3–20 uppercase letters, digits,
+hyphens or underscores. Choose an integer percentage discount from 5 to 25
+and an integer validity period from 1 to 14 days. Match the offer to the goal
+and audience. Do not invent products or prices.`;
+  }
 
   const offer = promo
     ? `Include code ${promo.code} exactly as written for ${promo.discount}% off.${promo.expiry ? ` It is valid through ${promo.expiry}.` : ' Do not mention an expiry date.'}`
@@ -61,6 +71,7 @@ The goal is to ${CAMPAIGN_GOALS[goal]}. The intended audience is ${CAMPAIGN_AUDI
 ${offer}
 Use a friendly tone, at most 80 words and a simple invitation to reply. Return only the message in plain text.
 Do not invent farm names, products, prices, stock levels, links, delivery or pickup details, or other offer terms.
+Ask the reader to reply for details. Do not say stock is available, a harvest has occurred, or an order or pickup can be arranged unless those facts were provided.
 Do not claim the message has been sent.`;
 }
 
@@ -101,6 +112,7 @@ module.exports = async function chat(req, res) {
 
   const { campaign, language, messages } = req.body || {};
   const draftPrompt = campaign ? campaignPrompt(campaign, language) : '';
+  const suggestPromo = campaign?.suggestPromo === true;
   if (campaign && !draftPrompt) {
     return res.status(400).json({ error: 'Choose a valid campaign goal, audience and promo code.' });
   }
@@ -126,10 +138,11 @@ module.exports = async function chat(req, res) {
       body: JSON.stringify({
         model: 'openai/gpt-oss-20b',
         reasoning_effort: 'low',
-        max_completion_tokens: 600,
+        max_completion_tokens: draftPrompt ? 1200 : 600,
+        ...(suggestPromo && { response_format: { type: 'json_object' } }),
         messages: draftPrompt ? [
           { role: 'system', content: draftPrompt },
-          { role: 'user', content: 'Write the campaign message.' }
+          { role: 'user', content: suggestPromo ? 'Generate the promo suggestion as JSON.' : 'Write the campaign message.' }
         ] : [
           { role: 'system', content: SYSTEM_PROMPT + '\n\n' + dashboardPrompt(req.body) },
           ...messages.map(({ role, content }) => ({ role, content }))
@@ -146,7 +159,16 @@ module.exports = async function chat(req, res) {
 
     const data = await response.json();
     const answer = data.choices?.[0]?.message?.content?.trim();
-    if (answer) return res.status(200).json({ answer: answer.slice(0, 2000) });
+    if (answer && suggestPromo) {
+      const { code, discount, validDays } = JSON.parse(answer);
+      if (typeof code === 'string' && /^[A-Z0-9_-]{3,20}$/.test(code) &&
+          Number.isInteger(discount) && discount >= 5 && discount <= 25 &&
+          Number.isInteger(validDays) && validDays >= 1 && validDays <= 14) {
+        return res.status(200).json({ suggestion: { code, discount, validDays } });
+      }
+    } else if (answer) {
+      return res.status(200).json({ answer: answer.slice(0, 2000) });
+    }
   } catch (error) {
     console.error('Groq chat request failed', error.name);
   }

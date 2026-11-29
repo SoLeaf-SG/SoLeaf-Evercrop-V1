@@ -437,6 +437,7 @@ function initPromotions(key, getLanguage) {
   const { code, discount, expiry } = promoForm.elements;
   const list = $('[data-promo-list]');
   const promoFeedback = $('[data-promo-feedback]');
+  const suggest = $('[data-promo-suggest]');
   const campaignForm = $('[data-campaign-form]');
   const promoSelect = $('[data-campaign-codes]');
   const draft = $('[data-campaign-draft]');
@@ -445,10 +446,11 @@ function initPromotions(key, getLanguage) {
   const singaporeDate = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Singapore', year: 'numeric', month: '2-digit', day: '2-digit'
   });
-  const today = () => {
-    const parts = Object.fromEntries(singaporeDate.formatToParts().map(({ type, value }) => [type, value]));
+  const dateInSingapore = date => {
+    const parts = Object.fromEntries(singaporeDate.formatToParts(date).map(({ type, value }) => [type, value]));
     return `${parts.year}-${parts.month.padStart(2, '0')}-${parts.day.padStart(2, '0')}`;
   };
+  const today = () => dateInSingapore(new Date());
   const readCodes = () => EC.read(key, []);
 
   function renderPromos() {
@@ -493,6 +495,36 @@ function initPromotions(key, getLanguage) {
     promoFeedback.textContent = `${entry.code} created and selected for your campaign.`;
   });
 
+  suggest.addEventListener('click', async () => {
+    if (suggest.disabled) return;
+    const { goal, audience } = campaignForm.elements;
+    const initialValues = [code.value, discount.value, expiry.value];
+    suggest.disabled = true;
+    promoFeedback.textContent = 'Generating a promo based on your campaign…';
+    try {
+      const { suggestion } = await requestAI({
+        campaign: { goal: goal.value, audience: audience.value, suggestPromo: true }
+      });
+      if ([code.value, discount.value, expiry.value].some((value, index) => value !== initialValues[index])) {
+        promoFeedback.textContent = 'Your edits were kept. Choose Suggest promo again to replace them.';
+        return;
+      }
+      if (readCodes().some(promo => promo.code === suggestion.code)) {
+        promoFeedback.textContent = 'That suggested code already exists. Suggest another or enter your own.';
+        return;
+      }
+      code.value = suggestion.code;
+      discount.value = suggestion.discount;
+      expiry.value = dateInSingapore(new Date(Date.now() + (suggestion.validDays - 1) * 86400000));
+      promoFeedback.textContent = 'Suggestion ready. Review it, then select Create code to save it.';
+    } catch (error) {
+      promoFeedback.textContent = error.message === 'AI chat is busy. Please try again shortly.'
+        ? error.message : 'Could not suggest a promo. Try again or enter your own code.';
+    } finally {
+      suggest.disabled = false;
+    }
+  });
+
   list.addEventListener('click', event => {
     const button = event.target.closest('[data-delete-code]');
     if (!button) return;
@@ -530,8 +562,9 @@ function initPromotions(key, getLanguage) {
       }
       draft.value = message;
       campaignFeedback.textContent = 'Draft ready. Review and edit it before copying.';
-    } catch {
-      campaignFeedback.textContent = 'Could not generate a draft. Try again or write your own message.';
+    } catch (error) {
+      campaignFeedback.textContent = error.message === 'AI chat is busy. Please try again shortly.'
+        ? error.message : 'Could not generate a draft. Try again or write your own message.';
     } finally {
       generate.disabled = false;
       draft.readOnly = false;
