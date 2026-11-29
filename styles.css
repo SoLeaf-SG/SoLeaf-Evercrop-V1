@@ -554,6 +554,8 @@ main > .section:last-child { padding-bottom: 0; } /* footer margin already gives
 .bot-msg.in { align-self: flex-start; background: var(--bg-2); border-bottom-left-radius: 4px; }
 .bot-msg.out { align-self: flex-end; background: var(--lime); color: #fff; border-bottom-right-radius: 4px; }
 .bot-msg a { color: var(--lime); font-weight: 600; }
+.bot-msg { overflow-wrap: anywhere; white-space: pre-wrap; }
+.bot-form button:disabled, .bot-quick button:disabled { cursor: wait; opacity: .55; }
 .bot-body .typing { background: var(--bg-2); }
 .bot-quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; }
 .bot-quick button { padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(59,125,50,.4); background: none; color: var(--lime); font: 500 13px/1 var(--font-body); cursor: pointer; transition: background .2s; }

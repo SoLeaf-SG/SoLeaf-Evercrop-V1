@@ -414,29 +414,34 @@ function initToTop() {
   update();
 }
 
-/* Help chatbot, public pages only.
-   shortcut: keyword matching, not real AI — swap reply() for an API call when the bot backend exists. */
-const BOT_REPLIES = [
-  [/price|pricing|cost|plan|subscri|fee/, 'Farms start on the 3-month <b>Starter</b> plan at S$29/month, then <b>Growth</b> at S$59/month for full access. Shoppers use EverCrop for free. <a href="farms.html#pricing">See plans</a>'],
-  [/(join|sign|register|list|sell).*farm|farm.*(join|sign|register)|i (run|own|have) a farm|join as/, 'Great! Register your farm and you could be taking WhatsApp orders in about 10 minutes. <a href="register.html?role=farm">Register your farm</a>'],
-  [/tree|water|reward|point|game|free/, 'Every order adds <b>+30 water</b> to your tree, daily check-ins +5, and each friend you invite +50. A fully grown tree gets you a free produce box! <a href="shoppers.html#tree">How it works</a>'],
-  [/order|buy|how.*(work|shop)/, 'Just message a farm on WhatsApp. Our AI shows what\'s fresh, builds your order and sends a PayNow QR. No app needed.'],
-  [/deliver|pickup|pick up|ship/, 'Each farm sets its own delivery and pickup options. The chatbot shows the ones available when you order.'],
-  [/where|location|map|near/, 'Our partner farms are across Singapore, mostly around Kranji and Lim Chu Kang. <a href="index.html#farms">See the farm map</a>'],
-  [/cheap|lower|save|why/, 'You buy straight from the grower, so there\'s no wholesaler or retailer markup. Fresher produce, fairer price.'],
-  [/contact|human|person|email|talk|support/, 'You can reach our team at <a href="mailto:soleaf.co@gmail.com">soleaf.co@gmail.com</a> or through the <a href="contact.html">contact page</a>.'],
-  [/^(hi|hello|hey|yo)\b/, 'Hi there! 👋 Ask me about ordering, prices, tree rewards or joining as a farm.']
-];
-const BOT_QUICK = ['How do I order?', 'Farm pricing', 'Tree rewards', 'Join as a farm'];
-const reply = text => (BOT_REPLIES.find(([re]) => re.test(text.toLowerCase())) || [, 'I\'m still learning! Try one of the topics below, or <a href="contact.html">contact our team</a>.'])[1];
+async function getAIReply(messages) {
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages }),
+    signal: AbortSignal.timeout(20000)
+  });
+  const data = await response.json();
+  if (!response.ok || typeof data.answer !== 'string') {
+    throw new Error(response.status === 429
+      ? 'AI chat is busy. Please try again shortly.'
+      : 'AI chat is temporarily unavailable. Please try again.');
+  }
+  return data.answer;
+}
 
 function initBot() {
-  if (!document.querySelector('.header')) return; // public pages render the site header; the shopper portal mounts its own
-  mountBot({ quick: BOT_QUICK, reply, greeting: 'Hi! 👋 I\'m the EverCrop assistant. How can I help you today?' });
+  if (!document.querySelector('.header')) return;
+  mountBot({
+    status: 'AI assistant',
+    quick: ['How do I order?', 'Farm pricing', 'Tree rewards', 'Join as a farm'],
+    getAIReply,
+    greeting: "Hi! I'm the EverCrop assistant. Ask me about ordering, farm plans or tree rewards."
+  });
 }
 
 /* Floating chat widget, shared by the public site and the shopper portal */
-function mountBot({ title = 'EverCrop Assistant', status = 'Usually replies instantly', placeholder = 'Ask a question…', quick, reply, greeting }) {
+function mountBot({ title = 'EverCrop Assistant', status = 'Usually replies instantly', placeholder = 'Ask a question…', quick, reply, getAIReply, greeting }) {
   document.body.classList.add('has-bot');
   document.body.insertAdjacentHTML('beforeend', `
     <button class="bot-launch" aria-label="Open chat assistant" aria-expanded="false">${icon('chat')}</button>
@@ -448,37 +453,69 @@ function mountBot({ title = 'EverCrop Assistant', status = 'Usually replies inst
       </div>
       <div class="bot-body" aria-live="polite"></div>
       <div class="bot-quick">${quick.map(q => `<button type="button">${q}</button>`).join('')}</div>
-      <form class="bot-form"><input name="q" placeholder="${placeholder}" autocomplete="off" aria-label="Your message"><button aria-label="Send">${icon('send')}</button></form>
+      <form class="bot-form"><input name="q" placeholder="${placeholder}" autocomplete="off" maxlength="2000" aria-label="Your message"><button aria-label="Send">${icon('send')}</button></form>
     </section>`);
   const panel = document.querySelector('.bot'), launch = document.querySelector('.bot-launch'),
         body = panel.querySelector('.bot-body'), form = panel.querySelector('.bot-form');
-  const say = (html, from, isText) => {
+  const messages = [];
+  const input = form.elements.q;
+  const send = form.querySelector('button');
+  const shortcuts = panel.querySelectorAll('.bot-quick button');
+  const say = (content, from, isText) => {
     const m = document.createElement('div');
     m.className = `bot-msg ${from}`;
-    isText ? m.textContent = html : m.innerHTML = html; // user text is never parsed as HTML
+    if (isText) m.textContent = content;
+    else m.innerHTML = content;
     body.appendChild(m); body.scrollTop = body.scrollHeight;
   };
-  const ask = q => {
-    q = q.trim(); if (!q) return;
+  const ask = async q => {
+    q = q.trim();
+    if (!q || send.disabled) return;
+    input.value = '';
+    send.disabled = true;
+    shortcuts.forEach(button => { button.disabled = true; });
     say(q, 'out', true);
     const t = document.createElement('div');
-    t.className = 'typing'; t.innerHTML = '<i></i><i></i><i></i>';
-    body.appendChild(t); body.scrollTop = body.scrollHeight;
-    setTimeout(() => { t.remove(); say(reply(q), 'in'); }, 700);
+    t.className = 'typing';
+    t.setAttribute('aria-label', 'Waiting for reply');
+    t.innerHTML = '<i></i><i></i><i></i>';
+    body.appendChild(t);
+    body.scrollTop = body.scrollHeight;
+    try {
+      if (getAIReply) {
+        const question = { role: 'user', content: q };
+        const answer = await getAIReply([...messages, question]);
+        messages.push(question, { role: 'assistant', content: answer });
+        if (messages.length > 8) messages.splice(0, 2);
+        say(answer, 'in', true);
+      } else {
+        await new Promise(resolve => setTimeout(resolve, 700));
+        say(reply(q), 'in');
+      }
+    } catch (error) {
+      say(error.message === 'AI chat is busy. Please try again shortly.'
+        ? error.message
+        : 'I couldn’t reply just now. Please try again or use the Contact page.', 'in', true);
+      if (!input.value) input.value = q;
+    } finally {
+      t.remove();
+      send.disabled = false;
+      shortcuts.forEach(button => { button.disabled = false; });
+    }
   };
   const toggle = open => {
     panel.classList.toggle('open', open);
     launch.setAttribute('aria-expanded', open);
     launch.innerHTML = icon(open ? 'close' : 'chat');
     if (open) {
-      if (!body.children.length) say(typeof greeting === 'function' ? greeting() : greeting, 'in');
+      if (!body.children.length) say(typeof greeting === 'function' ? greeting() : greeting, 'in', Boolean(getAIReply));
       form.q.focus();
     }
   };
   launch.addEventListener('click', () => toggle(!panel.classList.contains('open')));
   panel.querySelector('.bot-close').addEventListener('click', () => { toggle(false); launch.focus(); });
-  panel.querySelectorAll('.bot-quick button').forEach(b => b.addEventListener('click', () => ask(b.textContent)));
-  form.addEventListener('submit', e => { e.preventDefault(); ask(form.q.value); form.reset(); });
+  shortcuts.forEach(button => button.addEventListener('click', () => ask(button.textContent)));
+  form.addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel.classList.contains('open')) toggle(false); });
 }
 

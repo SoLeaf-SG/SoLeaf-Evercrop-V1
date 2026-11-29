@@ -29,6 +29,16 @@ npx serve .
 
 New accounts can be created on `register.html`.
 
+## Website AI assistant
+
+The floating chat on the public site calls the Vercel function at `/api/chat`.
+Set `GROQ_API_KEY` in the Vercel environment for the deployment and deploy
+the updated code. Use `vercel dev` with a local `GROQ_API_KEY` to try live
+replies locally. A static file server can still serve the pages.
+
+The assistant sends the visitor's message and recent turns to Groq. Shopper
+portal account answers use browser data locally.
+
 ## Prototype limits
 
 - Accounts, sessions and tree progress are stored in the browser's localStorage. This is not secure and is for demo only.
