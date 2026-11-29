@@ -726,6 +726,7 @@ main > .section:last-child { padding-bottom: 0; } /* footer margin already gives
 .channel-total { padding-top: 12px; border-top: 1px solid var(--line); }
 .promo-form { display: grid; gap: 14px; }
 .promo-form > .btn { justify-self: start; }
+.campaign-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .promo-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
 .promo-fields .field, .promo-fields :is(input, select) { min-width: 0; width: 100%; }
 .promo-feedback { font-size: 14px; color: var(--muted); }

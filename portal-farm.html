@@ -309,14 +309,16 @@
                 <div class="field"><label for="campaign-promo">Attach a promo code</label>
                   <select id="campaign-promo" name="promo" data-campaign-codes></select>
                 </div>
-                <button class="btn btn-primary" type="submit" data-campaign-generate>Generate draft</button>
+                <div class="field">
+                  <label for="campaign-draft">Draft message</label>
+                  <textarea id="campaign-draft" data-campaign-draft placeholder="Generate a draft or write your own message."></textarea>
+                </div>
+                <div class="campaign-actions">
+                  <button class="btn btn-primary" type="submit" data-campaign-generate>Generate draft</button>
+                  <button class="btn btn-ghost" type="button" data-campaign-copy>Copy message</button>
+                </div>
                 <p class="promo-feedback" data-campaign-feedback role="status"></p>
               </form>
-              <div class="field">
-                <label for="campaign-draft">Draft message</label>
-                <textarea id="campaign-draft" data-campaign-draft placeholder="Generate a draft or write your own message."></textarea>
-              </div>
-              <div><button class="btn btn-ghost" type="button" data-campaign-copy>Copy message</button></div>
             </section>
           </div>
         </section>
