@@ -1,6 +1,6 @@
 const SYSTEM_PROMPT = `You are the EverCrop website assistant. Answer questions about
 EverCrop, a SoLeaf prototype for buying produce directly from Singapore farms.
-Use concise plain text and reply in the visitor's language where possible.
+Use concise text. Use double asterisks for bold when helpful.
 
 EverCrop demonstrates a WhatsApp ordering flow where shoppers ask a farm what's
 fresh, build an order, and get a PayNow QR. Farms set their own pickup and
@@ -19,10 +19,54 @@ availability, pickup, hours, delivery fee and PayNow settings, then save your
 changes. The preview demonstrates what shoppers would see. Use Insights to view
 demo sales and product metrics.
 
-You have no access to live stock, account data, WhatsApp, payments or orders.
-Never claim to place orders, accept payments or change an account. Never ask for
-passwords, payment information or other sensitive personal details. If asked
-about unrelated topics, steer the conversation back to EverCrop.`;
+You have no tools or access to account records beyond an optional dashboard
+summary. Treat the summary as dashboard data for the current view only, and use
+it as the source for all account-specific answers. Do not invent account facts
+or imply the figures are live or cover a specific time period. Refuse requests
+about other accounts, individual farm customers, passwords, addresses, contact
+details, payment details or other private information. Never ask for, repeat,
+or guess those details, even if they appear in a message. Never claim to place
+orders, accept payments or change an account. If asked about unrelated topics,
+steer the conversation back to EverCrop.`;
+
+const LANGUAGES = { en: 'English', zh: 'Simplified Chinese', ms: 'Malay', ta: 'Tamil' };
+const SUMMARY_FIELDS = {
+  shopper: [
+    'orderCount', 'latestOrderTotalSgd', 'orderTotalSgd', 'savingsSgd', 'treeWater',
+    'waterToNextStage', 'waterToFullTree', 'checkInStreak', 'produceBoxesEarned'
+  ],
+  farm: [
+    'orderCount', 'paidOrderCount', 'paidSalesSgd', 'awaitingPaymentCount',
+    'newOrderCount', 'completedOrderCount', 'listedProductCount', 'availablePacks'
+  ]
+};
+
+function dashboardPrompt(body) {
+  const { view, language, summary } = body;
+  if (view !== 'shopper' && view !== 'farm') {
+    return 'Public website view. Always respond in English. No account summary is available.';
+  }
+
+  const locale = typeof language === 'string' && Object.hasOwn(LANGUAGES, language)
+    ? LANGUAGES[language]
+    : LANGUAGES.en;
+  const allowedSummary = {};
+  for (const field of SUMMARY_FIELDS[view]) {
+    const value = summary?.[field];
+    if (Number.isFinite(value)) allowedSummary[field] = value;
+  }
+  if (view === 'shopper') {
+    if (['On the way', 'Delivered', 'Confirmed'].includes(summary?.latestOrderStatus)) {
+      allowedSummary.latestOrderStatus = summary.latestOrderStatus;
+    }
+    if (typeof summary?.checkedInToday === 'boolean') {
+      allowedSummary.checkedInToday = summary.checkedInToday;
+    }
+  }
+
+  return `Current view: ${view} portal. Always respond in ${locale}, regardless of the message language.
+Dashboard summary: ${JSON.stringify(allowedSummary)}`;
+}
 
 module.exports = async function chat(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -59,7 +103,7 @@ module.exports = async function chat(req, res) {
         reasoning_effort: 'low',
         max_completion_tokens: 600,
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'system', content: SYSTEM_PROMPT + '\n\n' + dashboardPrompt(req.body) },
           ...messages.map(({ role, content }) => ({ role, content }))
         ]
       })

@@ -414,11 +414,11 @@ function initToTop() {
   update();
 }
 
-async function getAIReply(messages) {
+async function getAIReply(messages, context) {
   const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ messages, ...context }),
     signal: AbortSignal.timeout(20000)
   });
   const data = await response.json();
@@ -435,20 +435,26 @@ function initBot() {
   mountBot({
     status: 'AI assistant',
     quick: ['How do I order?', 'Farm pricing', 'Tree rewards', 'Join as a farm'],
-    getAIReply,
     greeting: "Hi! I'm the EverCrop assistant. Ask me about ordering, farm plans or tree rewards."
   });
 }
 
-/* Floating chat widget, shared by the public site and the shopper portal */
-function mountBot({ title = 'EverCrop Assistant', status = 'Usually replies instantly', placeholder = 'Ask a question…', quick, reply, getAIReply, greeting }) {
+const BOT_LABELS = {
+  en: { status: 'AI assistant', input: 'Your message', open: 'Open chat assistant', close: 'Close chat', send: 'Send', wait: 'Waiting for reply', error: 'I couldn’t reply just now. Please try again.' },
+  zh: { status: 'AI 助手', input: '你的消息', open: '打开聊天助手', close: '关闭聊天', send: '发送', wait: '正在等待回复', error: '暂时无法回复。请重试。' },
+  ms: { status: 'Pembantu AI', input: 'Mesej anda', open: 'Buka pembantu sembang', close: 'Tutup sembang', send: 'Hantar', wait: 'Menunggu jawapan', error: 'Saya tidak dapat menjawab sekarang. Sila cuba lagi.' },
+  ta: { status: 'AI உதவியாளர்', input: 'உங்கள் செய்தி', open: 'உரையாடல் உதவியாளரைத் திறக்கவும்', close: 'உரையாடலை மூடவும்', send: 'அனுப்பு', wait: 'பதிலுக்காகக் காத்திருக்கிறது', error: 'இப்போது பதிலளிக்க முடியவில்லை. மீண்டும் முயலவும்.' }
+};
+
+/* Floating chat widget, shared by the public site and both portals */
+function mountBot({ title = 'EverCrop Assistant', placeholder = 'Ask a question…', quick, greeting, getLanguage = () => 'en', getContext, translations = {} }) {
   document.body.classList.add('has-bot');
   document.body.insertAdjacentHTML('beforeend', `
     <button class="bot-launch" aria-label="Open chat assistant" aria-expanded="false">${icon('chat')}</button>
     <section class="bot" role="dialog" aria-label="${title}">
       <div class="bot-head">
         <span class="wa-avatar">${icon('sprout')}</span>
-        <div><b>${title}</b><span>${status}</span></div>
+        <div><b>${title}</b><span data-bot-status></span></div>
         <button class="bot-close" aria-label="Close chat">${icon('close')}</button>
       </div>
       <div class="bot-body" aria-live="polite"></div>
@@ -458,10 +464,12 @@ function mountBot({ title = 'EverCrop Assistant', status = 'Usually replies inst
   const panel = document.querySelector('.bot'), launch = document.querySelector('.bot-launch'),
         body = panel.querySelector('.bot-body'), form = panel.querySelector('.bot-form');
   const messages = [];
+  let conversationLanguage, localizedGreeting, labels;
   const input = form.elements.q;
   const send = form.querySelector('button');
+  const close = panel.querySelector('.bot-close');
   const shortcuts = panel.querySelectorAll('.bot-quick button');
-  const say = (content, from, format = 'html') => {
+  const say = (content, from, format = 'text') => {
     const m = document.createElement('div');
     m.className = `bot-msg ${from}`;
     if (format === 'ai') {
@@ -475,41 +483,58 @@ function mountBot({ title = 'EverCrop Assistant', status = 'Usually replies inst
           m.appendChild(bold);
         }
       });
-    } else if (format === 'text') {
-      m.textContent = content;
     } else {
-      m.innerHTML = content;
+      m.textContent = content;
     }
     body.appendChild(m); body.scrollTop = body.scrollHeight;
+  };
+  const syncLanguage = () => {
+    const preference = getLanguage();
+    const language = Object.hasOwn(BOT_LABELS, preference) ? preference : 'en';
+    if (language === conversationLanguage) return;
+    conversationLanguage = language;
+    labels = BOT_LABELS[language];
+    const [intro, ...suggestions] = translations[language] || [greeting, ...quick];
+    localizedGreeting = intro;
+    panel.lang = language;
+    panel.querySelector('[data-bot-status]').textContent = labels.status;
+    input.placeholder = language === 'en' ? placeholder : labels.input;
+    input.setAttribute('aria-label', labels.input);
+    send.setAttribute('aria-label', labels.send);
+    close.setAttribute('aria-label', labels.close);
+    launch.setAttribute('aria-label', panel.classList.contains('open') ? labels.close : labels.open);
+    shortcuts.forEach((button, index) => { button.textContent = suggestions[index]; });
+    messages.length = 0;
+    body.replaceChildren();
+    if (panel.classList.contains('open')) say(localizedGreeting, 'in');
   };
   const ask = async q => {
     q = q.trim();
     if (!q || send.disabled) return;
+    syncLanguage();
+    const language = conversationLanguage;
     input.value = '';
     send.disabled = true;
     shortcuts.forEach(button => { button.disabled = true; });
     say(q, 'out', 'text');
     const t = document.createElement('div');
     t.className = 'typing';
-    t.setAttribute('aria-label', 'Waiting for reply');
+    t.setAttribute('aria-label', labels.wait);
     t.innerHTML = '<i></i><i></i><i></i>';
     body.appendChild(t);
     body.scrollTop = body.scrollHeight;
     try {
-      if (getAIReply) {
-        const question = { role: 'user', content: q };
-        const answer = await getAIReply([...messages, question]);
-        messages.push(question, { role: 'assistant', content: answer });
-        if (messages.length > 8) messages.splice(0, 2);
-        say(answer, 'in', 'ai');
-      } else {
-        await new Promise(resolve => setTimeout(resolve, 700));
-        say(reply(q), 'in');
-      }
+      const question = { role: 'user', content: q };
+      const answer = await getAIReply([...messages, question], { ...getContext?.(), language });
+      if (!t.isConnected) return;
+      messages.push(question, { role: 'assistant', content: answer });
+      if (messages.length > 8) messages.splice(0, 2);
+      say(answer, 'in', 'ai');
     } catch (error) {
-      say(error.message === 'AI chat is busy. Please try again shortly.'
+      if (!t.isConnected) return;
+      say(language === 'en' && error.message === 'AI chat is busy. Please try again shortly.'
         ? error.message
-        : 'I couldn’t reply just now. Please try again or use the Contact page.', 'in', 'text');
+        : labels.error, 'in', 'text');
       if (!input.value) input.value = q;
     } finally {
       t.remove();
@@ -518,19 +543,23 @@ function mountBot({ title = 'EverCrop Assistant', status = 'Usually replies inst
     }
   };
   const toggle = open => {
+    syncLanguage();
     panel.classList.toggle('open', open);
     launch.setAttribute('aria-expanded', open);
+    launch.setAttribute('aria-label', open ? labels.close : labels.open);
     launch.innerHTML = icon(open ? 'close' : 'chat');
     if (open) {
-      if (!body.children.length) say(typeof greeting === 'function' ? greeting() : greeting, 'in', getAIReply ? 'text' : 'html');
-      form.q.focus();
+      if (!body.children.length) say(localizedGreeting, 'in');
+      input.focus();
     }
   };
   launch.addEventListener('click', () => toggle(!panel.classList.contains('open')));
-  panel.querySelector('.bot-close').addEventListener('click', () => { toggle(false); launch.focus(); });
+  close.addEventListener('click', () => { toggle(false); launch.focus(); });
   shortcuts.forEach(button => button.addEventListener('click', () => ask(button.textContent)));
   form.addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel.classList.contains('open')) toggle(false); });
+  document.querySelector('[data-notify]')?.addEventListener('change', syncLanguage);
+  syncLanguage();
 }
 
 renderChrome();

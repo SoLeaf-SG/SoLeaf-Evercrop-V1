@@ -36,8 +36,13 @@ Set `GROQ_API_KEY` in the Vercel environment for the deployment and deploy
 the updated code. Use `vercel dev` with a local `GROQ_API_KEY` to try live
 replies locally. A static file server can still serve the pages.
 
-The assistant sends the visitor's message and recent turns to Groq. Shopper
-portal account answers use browser data locally.
+The public assistant answers in English. The shopper and farm portal assistants
+follow the language selected in Settings. Chats send the message and recent
+turns to Groq. Portal chats also send a limited dashboard summary generated from
+the current browser session. Shopper summaries include order status, totals
+and rewards progress. Farm summaries include aggregate sales, order counts
+and stock counts. Summaries exclude passwords, addresses, account identifiers
+and customer details.
 
 ## Prototype limits
 

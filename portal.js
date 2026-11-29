@@ -369,11 +369,31 @@ function farm(user) {
   initAvatar(profile, profileKey, 'Farm logo');
 
   mountBot({
-    status: 'AI assistant',
-    placeholder: 'Ask about the farm portal…',
-    quick: ['How do I list produce?', 'How do I set up my chatbot?', 'Where can I see orders?'],
-    getAIReply,
-    greeting: 'Hi! I can help you use the farm portal. Ask me about stock, chatbot settings or orders.'
+    placeholder: 'Ask about sales, stock or orders…',
+    quick: ['How are my sales doing?', 'How do I list produce?', 'How do I set up my chatbot?'],
+    greeting: 'Hi! Ask me about your farm’s sales, stock or dashboard.',
+    translations: {
+      zh: ['你好！你可以问我有关农场销售、库存或控制面板的问题。', '我的销售表现如何？', '如何上架农产品？', '如何设置聊天机器人？'],
+      ms: ['Hai! Tanya saya tentang jualan, stok atau papan pemuka ladang anda.', 'Bagaimana prestasi jualan saya?', 'Bagaimana saya menyenaraikan hasil?', 'Bagaimana saya menyediakan bot sembang?'],
+      ta: ['வணக்கம்! உங்கள் பண்ணையின் விற்பனை, இருப்பு அல்லது கட்டுப்பாட்டுப் பலகை பற்றிக் கேளுங்கள்.', 'என் விற்பனை எப்படி உள்ளது?', 'விளைபொருட்களை எப்படிப் பட்டியலிடுவது?', 'உரையாடல் உதவியாளரை எப்படி அமைப்பது?']
+    },
+    getLanguage: () => profile.lang,
+    getContext: () => {
+      const paid = orders.filter(o => ['Paid', 'Delivering', 'Completed'].includes(o.status));
+      return {
+        view: 'farm',
+        summary: {
+          orderCount: orders.length,
+          paidOrderCount: paid.length,
+          paidSalesSgd: Number(paid.reduce((n, o) => n + total(o), 0).toFixed(2)),
+          awaitingPaymentCount: orders.filter(o => o.status === 'Awaiting payment').length,
+          newOrderCount: orders.filter(o => o.status === 'New').length,
+          completedOrderCount: orders.filter(o => o.status === 'Completed').length,
+          listedProductCount: stock.filter(item => item.listed).length,
+          availablePacks: stock.filter(item => item.listed).reduce((n, item) => n + item.stock, 0)
+        }
+      };
+    }
   });
 
   renderOrders(); renderStock(); renderOverview(); renderPreview(); renderInsights(); show();
@@ -552,50 +572,33 @@ function shopper(user) {
   initPrefs(profile, profileKey);
   initAvatar(profile, profileKey, 'Profile photo');
 
-  /* ---------- Ask EverCrop: answers from this shopper's own data ----------
-     shortcut: keyword intents over local data, not a real LLM — send {question, account summary} to an AI API once a backend exists */
-  const HELLO = { en: 'Hi', zh: '你好', ms: 'Hai', ta: 'வணக்கம்' };
-  const firstName = () => user.name.split(' ')[0].replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); // replies are HTML; the name is user input
-  const stageInfo = () => {
-    const stage = STAGE_AT.filter(v => state.water >= v).length - 1, next = STAGE_AT[stage + 1];
-    return { stage: TREE_STAGES[stage], nextName: TREE_STAGES[stage + 1], toNext: next ? next - state.water : 0, toFull: Math.max(0, STAGE_AT[4] - state.water) };
-  };
-  const totals = () => ({ spent: orders.reduce((n, o) => n + sum(o), 0), saved: orders.reduce((n, o) => n + sum(o, 'saved'), 0) });
-  const INTENTS = [
-    [/latest|last order|recent|status|where.*order|track|deliver/, () => {
-      const o = orders[0];
-      return o ? `Your latest order <b>${o.id}</b> from ${farmName(o.farm)} is <b>${o.status}</b>: ${o.items.map(i => `${i.name} × ${i.qty}`).join(', ')} (${money(sum(o))}).` : 'You haven\'t placed an order yet. <a href="#shop">Start shopping</a>';
-    }],
-    [/how many|spent|spend|total|order history|orders/, () => { const t = totals(); return `You've placed <b>${orders.length} orders</b> and spent <b>${money(t.spent)}</b>, saving ${money(t.saved)} vs supermarket prices. <a href="#orders">See all orders</a>`; }],
-    [/sav(e|ed|ing)|cheaper|supermarket/, () => `You've saved <b>${money(totals().saved)}</b> so far by buying direct from farms. 🎉`],
-    [/box|reward|harvest|free|fully grown/, () => { const s = stageInfo(); return s.toFull ? `You've earned <b>${state.boxes}</b> produce box${state.boxes === 1 ? '' : 'es'}. ${s.toFull} more water and your tree is fully grown, which unlocks a free box!` : 'Your tree is fully grown! Claim your free produce box on <a href="#tree">My tree</a>.'; }],
-    [/tree|water|grow|stage|level/, () => { const s = stageInfo(); return `Your tree is a <b>${s.stage}</b> with <b>${state.water} water</b>.` + (s.toNext ? ` ${s.toNext} more to reach ${s.nextName}.` : '') + (state.lastCheckin === today ? '' : ' Tip: check in today for +5.'); }],
-    [/streak|check.?in|daily/, () => `Your check-in streak is <b>${state.streak} days</b>. ${state.lastCheckin === today ? 'You\'ve checked in today ✓' : 'You haven\'t checked in today yet. <a href="#tree">Check in for +5</a>'}`],
-    [/favou?rite|which farm|farm.*most|most.*farm/, () => {
-      const count = {}; orders.forEach(o => count[o.farm] = (count[o.farm] || 0) + 1);
-      const fav = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
-      return fav ? `You order most from <b>${farmName(fav[0])}</b> (${fav[1]} order${fav[1] > 1 ? 's' : ''}). <a href="#map">See it on the map</a>` : 'You haven\'t ordered from any farm yet.';
-    }],
-    [/recommend|suggest|what should|deal|best|cheap|buy/, () => {
-      const top = [...PRODUCTS].sort((a, b) => (b.was - b.price) / b.was - (a.was - a.price) / a.was).slice(0, 3);
-      return `This week's best deals: ${top.map(p => `<b>${p.name}</b> ${money(p.price)} (save ${Math.round((p.was - p.price) / p.was * 100)}%)`).join(', ')}. <a href="#shop">Shop now</a>`;
-    }],
-    [/invite|friend|refer/, () => 'Invite a friend and get <b>+50 water</b> when they place their first order. Use <b>Copy invite link</b> in the sidebar.'],
-    [/language|notification|setting/, () => {
-      const on = Object.entries(profile.notify).filter(([, v]) => v).map(([k]) => ({ orders: 'order updates', harvest: 'harvest alerts', tree: 'tree reminders', news: 'news' })[k]);
-      return `Your language is <b>${LANGS[profile.lang || 'en']}</b>. Notifications on: ${on.length ? on.join(', ') : 'none'}. <a href="#settings">Change in Settings</a>`;
-    }],
-    [/^(hi|hello|hey|yo)\b/, () => `${HELLO[profile.lang || 'en']} ${firstName()}! 👋 Ask me about your orders, tree or savings.`]
-  ];
-  const answer = q => (INTENTS.find(([re]) => re.test(q.toLowerCase())) || [, () => 'I can help with your orders, tree, savings, check-ins and deals. Try one of the suggestions below.'])[1]();
-
   mountBot({
     title: 'Ask EverCrop',
-    status: 'Knows your orders, tree and savings',
-    placeholder: 'Ask about your orders, tree or savings…',
-    quick: ['Where is my latest order?', 'How much have I saved?', 'How do I grow my tree?', 'Any good deals?'],
-    reply: answer,
-    greeting: () => `${HELLO[profile.lang || 'en']} ${firstName()}! I'm your EverCrop assistant. I can see your orders, tree and savings, so ask me anything about your account.`
+    placeholder: 'Ask about shopping, orders or rewards…',
+    quick: ['What is my latest order status?', 'How much have I saved?', 'How do I grow my tree?'],
+    greeting: 'Hi! Ask me about shopping, your orders, savings or tree rewards.',
+    translations: {
+      zh: ['你好！你可以问我有关购物、订单、节省金额或树木奖励的问题。', '我最近的订单是什么状态？', '我省了多少钱？', '怎样让我的树长大？'],
+      ms: ['Hai! Tanya saya tentang membeli-belah, pesanan, penjimatan atau ganjaran pokok.', 'Apakah status pesanan terbaru saya?', 'Berapa banyak yang telah saya jimat?', 'Bagaimana cara menumbuhkan pokok saya?'],
+      ta: ['வணக்கம்! ஷாப்பிங், உங்கள் ஆர்டர்கள், சேமிப்பு அல்லது மர வெகுமதிகள் பற்றிக் கேளுங்கள்.', 'என் சமீபத்திய ஆர்டரின் நிலை என்ன?', 'நான் எவ்வளவு சேமித்துள்ளேன்?', 'என் மரத்தை எப்படி வளர்ப்பது?']
+    },
+    getLanguage: () => profile.lang,
+    getContext: () => ({
+      view: 'shopper',
+      summary: {
+        orderCount: orders.length,
+        latestOrderStatus: orders[0]?.status,
+        latestOrderTotalSgd: orders.length ? Number(sum(orders[0]).toFixed(2)) : undefined,
+        orderTotalSgd: Number(orders.reduce((n, o) => n + sum(o), 0).toFixed(2)),
+        savingsSgd: Number(orders.reduce((n, o) => n + sum(o, 'saved'), 0).toFixed(2)),
+        treeWater: state.water,
+        waterToNextStage: Math.max(0, (STAGE_AT.find(value => value > state.water) ?? state.water) - state.water),
+        waterToFullTree: Math.max(0, STAGE_AT.at(-1) - state.water),
+        checkInStreak: state.streak,
+        checkedInToday: state.lastCheckin === today,
+        produceBoxesEarned: state.boxes
+      }
+    })
   });
 
   renderTree(); renderChips(); renderShop(); renderCart(); renderOrders(); syncShopBtn(); show();
