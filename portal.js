@@ -342,7 +342,32 @@ function farm(user) {
   $('[data-broadcast]').addEventListener('click', () => toast(`Harvest alert with ${stock.filter(s => s.listed).length} items sent to 214 customers`));
 
   /* ---------- Insights ---------- */
+  function renderChannels() {
+    const channels = [
+      { source: 'WhatsApp', label: 'WhatsApp chatbot', color: 'lime' },
+      { source: 'Portal', label: 'EverCrop portal', color: 'sage' }
+    ].map(channel => {
+      const matching = orders.filter(order => order.channel === channel.source);
+      return { ...channel, count: matching.length, value: matching.reduce((sum, order) => sum + total(order), 0) };
+    });
+    const count = channels.reduce((sum, channel) => sum + channel.count, 0);
+    const value = channels.reduce((sum, channel) => sum + channel.value, 0);
+    const whatsappShare = count ? Math.round(channels[0].count / count * 100) : 0;
+    const shares = [whatsappShare, count ? 100 - whatsappShare : 0];
+    const segments = $('[data-i-channel-bar]').children;
+    $('[data-i-channels]').innerHTML = channels.map((channel, index) => {
+      const share = shares[index];
+      segments[index].style.width = share + '%';
+      return `<div class="channel-row">
+        <div><span class="dot ${channel.color}"></span><b>${channel.label}</b><strong>${share}%</strong></div>
+        <p><span>${channel.count} ${channel.count === 1 ? 'order' : 'orders'}</span><span>${money(channel.value)} in order value</span></p>
+      </div>`;
+    }).join('');
+    $('[data-i-channel-total]').innerHTML = `<span>${count} total ${count === 1 ? 'order' : 'orders'}</span><strong>${money(value)} total order value</strong>`;
+  }
+
   function renderInsights() {
+    renderChannels();
     $('[data-i-aov]').textContent = money(orders.reduce((n, o) => n + total(o), 0) / orders.length);
     const top = [...stock].map(s => ({ ...s, rev: s.sold * s.price })).sort((a, b) => b.rev - a.rev).slice(0, 4);
     const max = Math.max(...top.map(s => s.rev), 1);
