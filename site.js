@@ -461,11 +461,25 @@ function mountBot({ title = 'EverCrop Assistant', status = 'Usually replies inst
   const input = form.elements.q;
   const send = form.querySelector('button');
   const shortcuts = panel.querySelectorAll('.bot-quick button');
-  const say = (content, from, isText) => {
+  const say = (content, from, format = 'html') => {
     const m = document.createElement('div');
     m.className = `bot-msg ${from}`;
-    if (isText) m.textContent = content;
-    else m.innerHTML = content;
+    if (format === 'ai') {
+      // Render only bold spans. All model output enters the DOM as text.
+      content.split(/\*\*([^*\r\n]+)\*\*/).forEach((part, index) => {
+        if (index % 2 === 0) {
+          m.append(part);
+        } else {
+          const bold = document.createElement('strong');
+          bold.textContent = part;
+          m.appendChild(bold);
+        }
+      });
+    } else if (format === 'text') {
+      m.textContent = content;
+    } else {
+      m.innerHTML = content;
+    }
     body.appendChild(m); body.scrollTop = body.scrollHeight;
   };
   const ask = async q => {
@@ -474,7 +488,7 @@ function mountBot({ title = 'EverCrop Assistant', status = 'Usually replies inst
     input.value = '';
     send.disabled = true;
     shortcuts.forEach(button => { button.disabled = true; });
-    say(q, 'out', true);
+    say(q, 'out', 'text');
     const t = document.createElement('div');
     t.className = 'typing';
     t.setAttribute('aria-label', 'Waiting for reply');
@@ -487,7 +501,7 @@ function mountBot({ title = 'EverCrop Assistant', status = 'Usually replies inst
         const answer = await getAIReply([...messages, question]);
         messages.push(question, { role: 'assistant', content: answer });
         if (messages.length > 8) messages.splice(0, 2);
-        say(answer, 'in', true);
+        say(answer, 'in', 'ai');
       } else {
         await new Promise(resolve => setTimeout(resolve, 700));
         say(reply(q), 'in');
@@ -495,7 +509,7 @@ function mountBot({ title = 'EverCrop Assistant', status = 'Usually replies inst
     } catch (error) {
       say(error.message === 'AI chat is busy. Please try again shortly.'
         ? error.message
-        : 'I couldn’t reply just now. Please try again or use the Contact page.', 'in', true);
+        : 'I couldn’t reply just now. Please try again or use the Contact page.', 'in', 'text');
       if (!input.value) input.value = q;
     } finally {
       t.remove();
@@ -508,7 +522,7 @@ function mountBot({ title = 'EverCrop Assistant', status = 'Usually replies inst
     launch.setAttribute('aria-expanded', open);
     launch.innerHTML = icon(open ? 'close' : 'chat');
     if (open) {
-      if (!body.children.length) say(typeof greeting === 'function' ? greeting() : greeting, 'in', Boolean(getAIReply));
+      if (!body.children.length) say(typeof greeting === 'function' ? greeting() : greeting, 'in', getAIReply ? 'text' : 'html');
       form.q.focus();
     }
   };
