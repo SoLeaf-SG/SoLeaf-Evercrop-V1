@@ -468,7 +468,6 @@ function initPromotions(key, getLanguage) {
       <td><button class="btn btn-ghost btn-sm promo-delete" type="button" data-delete-code="${esc(promo.code)}" aria-label="Delete ${esc(promo.code)}">Delete</button></td>
     </tr>`).join('');
     $('[data-promo-table]').hidden = !codes.length;
-    $('[data-promo-empty]').hidden = Boolean(codes.length);
   }
 
   promoForm.addEventListener('submit', event => {
