@@ -726,9 +726,7 @@ main > .section:last-child { padding-bottom: 0; } /* footer margin already gives
 .channel-total { padding-top: 12px; border-top: 1px solid var(--line); }
 .promo-form { display: grid; gap: 14px; }
 @media (min-width: 1101px) {
-  .promotions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .promo-codes:has([data-promo-table][hidden]) { grid-template-rows: auto auto 1fr; }
-  .promo-codes:has([data-promo-table][hidden]) .promo-form { align-content: space-between; }
+  .promotions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 .campaign-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .promo-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
