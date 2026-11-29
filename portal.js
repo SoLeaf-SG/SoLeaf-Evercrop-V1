@@ -368,6 +368,14 @@ function farm(user) {
   initPrefs(profile, profileKey);
   initAvatar(profile, profileKey, 'Farm logo');
 
+  mountBot({
+    status: 'AI assistant',
+    placeholder: 'Ask about the farm portal…',
+    quick: ['How do I list produce?', 'How do I set up my chatbot?', 'Where can I see orders?'],
+    getAIReply,
+    greeting: 'Hi! I can help you use the farm portal. Ask me about stock, chatbot settings or orders.'
+  });
+
   renderOrders(); renderStock(); renderOverview(); renderPreview(); renderInsights(); show();
 }
 
