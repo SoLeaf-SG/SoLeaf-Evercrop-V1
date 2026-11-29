@@ -328,15 +328,15 @@ function farm(user) {
     }).join('') || '<p class="cart-empty">Nothing listed yet. <a href="#stock">Add stock</a></p>';
   }
   const week = [['Mon', 32], ['Tue', 45], ['Wed', 38], ['Thu', 60], ['Fri', 72], ['Sat', 95], ['Sun', 64]];
-  const bars = (rows, fmt, showValues = false) => {
+  const bars = (rows, formatValue) => {
     const max = Math.max(1, ...rows.map(([, value]) => value));
     return rows.map(([label, value]) => `
       <div>
-        <i style="height:${value / max * 100}%" title="${fmt(value)}">${showValues ? `<b>${value}</b>` : ''}</i>
+        <i style="height:${value / max * 100}%"><b>${formatValue(value)}</b></i>
         <span>${label}</span>
       </div>`).join('');
   };
-  $('[data-bars]').innerHTML = bars(week, v => `${v} orders`, true);
+  $('[data-bars]').innerHTML = bars(week, value => value.toLocaleString('en-SG'));
   $('[data-chats]').innerHTML = CHATS.slice(0, 3).map(chatRow).join('');
   $('[data-chats-all]').innerHTML = CHATS.map(chatRow).join('');
   $('[data-broadcast]').addEventListener('click', () => toast(`Harvest alert with ${stock.filter(s => s.listed).length} items sent to 214 customers`));
@@ -351,7 +351,7 @@ function farm(user) {
     $('[data-i-customers]').innerHTML = Object.entries(by).sort((a, b) => b[1].t - a[1].t).slice(0, 4)
       .map(([c, v]) => chatRow([esc(c), `${v.n} order${v.n > 1 ? 's' : ''}`, money(v.t)])).join('');
   }
-  $('[data-i-weeks]').innerHTML = bars([['Week 1', 1820], ['Week 2', 2310], ['Week 3', 2580], ['Week 4', 2940]], v => '$' + v.toLocaleString());
+  $('[data-i-weeks]').innerHTML = bars([['Week 1', 1820], ['Week 2', 2310], ['Week 3', 2580], ['Week 4', 2940]], value => '$' + value.toLocaleString('en-SG'));
 
   /* ---------- Settings ---------- */
   const profile = EC.read(profileKey, { phone: '', area: 'Kranji', about: '', notify: { neworder: true, payment: true, lowstock: true, report: false } });
