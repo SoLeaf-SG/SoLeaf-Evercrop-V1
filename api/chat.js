@@ -28,6 +28,8 @@ orders, accept payments or change an account. If asked about unrelated topics,
 steer the conversation back to EverCrop.`;
 
 const LANGUAGES = { en: 'English', zh: 'Simplified Chinese', ms: 'Malay', ta: 'Tamil' };
+const CAMPAIGN_GOALS = { harvest: 'announce a harvest', surplus: 'clear surplus produce', seasonal: 'promote a seasonal offer', returning: 'encourage shoppers to return' };
+const CAMPAIGN_AUDIENCES = { all: 'all shoppers', regulars: 'regular customers', new: 'first-time shoppers', inactive: 'inactive shoppers' };
 const SUMMARY_FIELDS = {
   shopper: [
     'orderCount', 'latestOrderTotalSgd', 'orderTotalSgd', 'savingsSgd', 'treeWater',
@@ -39,15 +41,36 @@ const SUMMARY_FIELDS = {
   ]
 };
 
+function replyLanguage(language) {
+  return typeof language === 'string' && Object.hasOwn(LANGUAGES, language) ? LANGUAGES[language] : LANGUAGES.en;
+}
+
+function campaignPrompt(campaign, language) {
+  const { goal, audience, promo } = campaign;
+  if (typeof goal !== 'string' || !Object.hasOwn(CAMPAIGN_GOALS, goal) ||
+      typeof audience !== 'string' || !Object.hasOwn(CAMPAIGN_AUDIENCES, audience)) return '';
+  if (promo != null && (typeof promo.code !== 'string' || !/^[A-Z0-9_-]{3,20}$/.test(promo.code) ||
+      !Number.isInteger(promo.discount) || promo.discount < 1 || promo.discount > 100 ||
+      typeof promo.expiry !== 'string' || (promo.expiry !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(promo.expiry)))) return '';
+
+  const offer = promo
+    ? `Include code ${promo.code} exactly as written for ${promo.discount}% off.${promo.expiry ? ` It is valid through ${promo.expiry}.` : ' Do not mention an expiry date.'}`
+    : 'Do not mention a promo code, discount or price.';
+  return `Draft a WhatsApp marketing message in ${replyLanguage(language)} for an EverCrop farm in Singapore.
+The goal is to ${CAMPAIGN_GOALS[goal]}. The intended audience is ${CAMPAIGN_AUDIENCES[audience]}.
+${offer}
+Use a friendly tone, at most 80 words and a simple invitation to reply. Return only the message in plain text.
+Do not invent farm names, products, prices, stock levels, links, delivery or pickup details, or other offer terms.
+Do not claim the message has been sent.`;
+}
+
 function dashboardPrompt(body) {
   const { view, language, summary } = body;
   if (view !== 'shopper' && view !== 'farm') {
     return 'Public website view. Always respond in English. No account summary is available.';
   }
 
-  const locale = typeof language === 'string' && Object.hasOwn(LANGUAGES, language)
-    ? LANGUAGES[language]
-    : LANGUAGES.en;
+  const locale = replyLanguage(language);
   const allowedSummary = {};
   for (const field of SUMMARY_FIELDS[view]) {
     const value = summary?.[field];
@@ -76,13 +99,17 @@ module.exports = async function chat(req, res) {
     return res.status(403).json({ error: 'Open EverCrop to use the chat.' });
   }
 
-  const messages = req.body?.messages;
-  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 9 ||
+  const { campaign, language, messages } = req.body || {};
+  const draftPrompt = campaign ? campaignPrompt(campaign, language) : '';
+  if (campaign && !draftPrompt) {
+    return res.status(400).json({ error: 'Choose a valid campaign goal, audience and promo code.' });
+  }
+  if (!draftPrompt && (!Array.isArray(messages) || messages.length < 1 || messages.length > 9 ||
     messages.length % 2 !== 1 || messages.some((message, index) =>
       message?.role !== (index % 2 === 0 ? 'user' : 'assistant') ||
       typeof message.content !== 'string' ||
       !message.content.trim() || message.content.length > 2000
-    )) {
+    ))) {
     return res.status(400).json({ error: 'Send a message of up to 2,000 characters.' });
   }
 
@@ -100,7 +127,10 @@ module.exports = async function chat(req, res) {
         model: 'openai/gpt-oss-20b',
         reasoning_effort: 'low',
         max_completion_tokens: 600,
-        messages: [
+        messages: draftPrompt ? [
+          { role: 'system', content: draftPrompt },
+          { role: 'user', content: 'Write the campaign message.' }
+        ] : [
           { role: 'system', content: SYSTEM_PROMPT + '\n\n' + dashboardPrompt(req.body) },
           ...messages.map(({ role, content }) => ({ role, content }))
         ]

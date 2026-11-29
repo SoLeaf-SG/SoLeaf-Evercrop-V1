@@ -724,6 +724,14 @@ main > .section:last-child { padding-bottom: 0; } /* footer margin already gives
 .channel-row p, .channel-total { justify-content: space-between; }
 .channel-row p { margin: 0; color: var(--muted); }
 .channel-total { padding-top: 12px; border-top: 1px solid var(--line); }
+.promo-form { display: grid; gap: 14px; }
+.promo-form > .btn { justify-self: start; }
+.promo-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+.promo-fields .field, .promo-fields :is(input, select) { min-width: 0; width: 100%; }
+.promo-feedback { font-size: 14px; color: var(--muted); }
+.promo-feedback:empty { display: none; }
+.promo-form button:disabled { opacity: .55; cursor: wait; }
+.promo-delete { color: var(--danger); }
 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .dot.lime { background: var(--lime); }
 .dot.sage { background: var(--sage); opacity: .7; }

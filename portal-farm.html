@@ -18,6 +18,7 @@
         <a href="#stock"><i data-i="box"></i>Stock</a>
         <a href="#chatbot" hidden><i data-i="chat"></i>Chatbot</a>
         <a href="#insights"><i data-i="chart"></i>Insights</a>
+        <a href="#promotions"><i data-i="tag"></i>Promotions</a>
         <a href="#settings"><i data-i="settings"></i>Settings</a>
       </nav>
       <div class="side-card">
@@ -42,7 +43,7 @@
               <h1>Good morning, <span data-user-first></span></h1>
               <p><span data-farm-name></span> · Starter plan, 74 days left</p>
             </div>
-            <button class="btn btn-primary btn-sm" data-broadcast><i data-i="megaphone"></i>Send harvest alert</button>
+            <a class="btn btn-primary btn-sm" href="#promotions"><i data-i="megaphone"></i>Draft harvest alert</a>
           </div>
           <div class="stats">
             <div class="card stat"><span>Orders this week</span><strong>128</strong><em>+24%</em></div>
@@ -252,6 +253,70 @@
               <div class="split-bar" data-i-channel-bar aria-hidden="true"><i></i><i></i></div>
               <div class="channel-breakdown" data-i-channels></div>
               <div class="channel-total" data-i-channel-total></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" data-view="promotions" hidden>
+          <div class="main-head"><div><h1>Promotions</h1><p>Manage discount codes and draft WhatsApp messages for your farm.</p></div></div>
+          <div class="grid-2">
+            <section class="card panel">
+              <div class="panel-head"><h2>Promo codes</h2></div>
+              <p class="muted">Codes are saved in this browser for your farm. Apply discounts when taking orders.</p>
+              <form class="promo-form" data-promo-form>
+                <div class="field">
+                  <label for="promo-code">Code</label>
+                  <input id="promo-code" name="code" placeholder="HARVEST15" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}" title="Use 3 to 20 letters, numbers, hyphens or underscores." required>
+                </div>
+                <div class="promo-fields">
+                  <div class="field">
+                    <label for="promo-discount">Discount (%)</label>
+                    <input type="number" id="promo-discount" name="discount" min="1" max="100" step="1" required>
+                  </div>
+                  <div class="field">
+                    <label for="promo-expiry">Valid through (optional)</label>
+                    <input type="date" id="promo-expiry" name="expiry">
+                  </div>
+                </div>
+                <button class="btn btn-primary" type="submit">Create code</button>
+                <p class="promo-feedback" data-promo-feedback role="status"></p>
+              </form>
+              <div class="table-scroll" data-promo-table hidden>
+                <table class="table" aria-label="Saved promo codes">
+                  <thead><tr><th>Code</th><th>Discount</th><th>Valid through</th><th>Status</th><th>Action</th></tr></thead>
+                  <tbody data-promo-list></tbody>
+                </table>
+              </div>
+              <p class="muted" data-promo-empty>No promo codes yet.</p>
+            </section>
+            <section class="card panel">
+              <div class="panel-head"><h2>Campaign message</h2></div>
+              <form class="promo-form" data-campaign-form>
+                <div class="promo-fields">
+                  <div class="field"><label for="campaign-goal">Campaign goal</label>
+                    <select id="campaign-goal" name="goal">
+                      <option value="harvest">Announce a harvest</option><option value="surplus">Clear surplus produce</option>
+                      <option value="seasonal">Promote a seasonal offer</option><option value="returning">Bring shoppers back</option>
+                    </select>
+                  </div>
+                  <div class="field"><label for="campaign-audience">Audience</label>
+                    <select id="campaign-audience" name="audience">
+                      <option value="all">All shoppers</option><option value="regulars">Regular customers</option>
+                      <option value="new">First-time shoppers</option><option value="inactive">Inactive shoppers</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field"><label for="campaign-promo">Attach a promo code</label>
+                  <select id="campaign-promo" name="promo" data-campaign-codes></select>
+                </div>
+                <button class="btn btn-primary" type="submit" data-campaign-generate>Generate draft</button>
+                <p class="promo-feedback" data-campaign-feedback role="status"></p>
+              </form>
+              <div class="field">
+                <label for="campaign-draft">Draft message</label>
+                <textarea id="campaign-draft" data-campaign-draft placeholder="Generate a draft or write your own message."></textarea>
+              </div>
+              <div><button class="btn btn-ghost" type="button" data-campaign-copy>Copy message</button></div>
             </section>
           </div>
         </section>

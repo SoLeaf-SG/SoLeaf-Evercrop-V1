@@ -44,6 +44,11 @@ and rewards progress. Farm summaries include aggregate sales, order counts
 and stock counts. Summaries exclude passwords, addresses, account identifiers
 and customer details.
 
+The farm portal's Promotions tab stores percentage codes per farm in the
+browser and sends the selected goal, audience category and optional promo terms
+to Groq to draft a WhatsApp message. The farmer can edit and copy the draft.
+Codes are managed locally and can be applied manually when taking orders.
+
 ## Prototype limits
 
 - Accounts, sessions and tree progress are stored in the browser's localStorage. This is not secure and is for demo only.

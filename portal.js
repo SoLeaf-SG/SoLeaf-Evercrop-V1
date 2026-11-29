@@ -339,7 +339,6 @@ function farm(user) {
   $('[data-bars]').innerHTML = bars(week, value => value.toLocaleString('en-SG'));
   $('[data-chats]').innerHTML = CHATS.slice(0, 3).map(chatRow).join('');
   $('[data-chats-all]').innerHTML = CHATS.map(chatRow).join('');
-  $('[data-broadcast]').addEventListener('click', () => toast(`Harvest alert with ${stock.filter(s => s.listed).length} items sent to 214 customers`));
 
   /* ---------- Insights ---------- */
   function renderChannels() {
@@ -400,6 +399,7 @@ function farm(user) {
   });
   initPrefs(profile, profileKey);
   initAvatar(profile, profileKey, 'Farm logo');
+  initPromotions(`ec_farm_promos_${user.email}`, () => profile.lang);
 
   mountBot({
     placeholder: 'Ask about sales, stock or orders…',
@@ -430,6 +430,132 @@ function farm(user) {
   });
 
   renderOrders(); renderStock(); renderOverview(); renderPreview(); renderInsights(); show();
+}
+
+function initPromotions(key, getLanguage) {
+  const promoForm = $('[data-promo-form]');
+  const { code, discount, expiry } = promoForm.elements;
+  const list = $('[data-promo-list]');
+  const promoFeedback = $('[data-promo-feedback]');
+  const campaignForm = $('[data-campaign-form]');
+  const promoSelect = $('[data-campaign-codes]');
+  const draft = $('[data-campaign-draft]');
+  const campaignFeedback = $('[data-campaign-feedback]');
+  const generate = $('[data-campaign-generate]');
+  const singaporeDate = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Singapore', year: 'numeric', month: '2-digit', day: '2-digit'
+  });
+  const today = () => {
+    const parts = Object.fromEntries(singaporeDate.formatToParts().map(({ type, value }) => [type, value]));
+    return `${parts.year}-${parts.month.padStart(2, '0')}-${parts.day.padStart(2, '0')}`;
+  };
+  const readCodes = () => EC.read(key, []);
+
+  function renderPromos() {
+    const codes = readCodes();
+    const date = today();
+    expiry.min = date;
+    const active = promo => !promo.expiry || promo.expiry >= date;
+    const selected = promoSelect.value;
+    promoSelect.replaceChildren(new Option('No promo code', ''), ...codes.filter(active).map(promo =>
+      new Option(`${promo.code} (${promo.discount}% off)`, promo.code)));
+    if (codes.some(promo => promo.code === selected && active(promo))) promoSelect.value = selected;
+    list.innerHTML = codes.map(promo => `<tr>
+      <td><strong>${esc(promo.code)}</strong></td><td>${esc(String(promo.discount))}%</td>
+      <td>${esc(promo.expiry || 'No expiry')}</td><td>${active(promo) ? 'Active' : 'Expired'}</td>
+      <td><button class="btn btn-ghost btn-sm promo-delete" type="button" data-delete-code="${esc(promo.code)}" aria-label="Delete ${esc(promo.code)}">Delete</button></td>
+    </tr>`).join('');
+    $('[data-promo-table]').hidden = !codes.length;
+    $('[data-promo-empty]').hidden = Boolean(codes.length);
+  }
+
+  promoForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const entry = { code: code.value.trim().toUpperCase(), discount: discount.valueAsNumber, expiry: expiry.value };
+    if (!/^[A-Z0-9_-]{3,20}$/.test(entry.code) || !Number.isInteger(entry.discount) ||
+        entry.discount < 1 || entry.discount > 100 || (entry.expiry && entry.expiry < today())) {
+      promoFeedback.textContent = 'Enter a valid code, a discount from 1 to 100%, and a current or future expiry date.';
+      return;
+    }
+    const codes = readCodes();
+    if (codes.some(promo => promo.code === entry.code)) {
+      promoFeedback.textContent = 'That code already exists.';
+      return;
+    }
+    EC.write(key, [entry, ...codes]);
+    if (!readCodes().some(promo => promo.code === entry.code)) {
+      promoFeedback.textContent = 'Could not save the code in this browser.';
+      return;
+    }
+    promoForm.reset();
+    renderPromos();
+    promoSelect.value = entry.code;
+    promoFeedback.textContent = `${entry.code} created and selected for your campaign.`;
+  });
+
+  list.addEventListener('click', event => {
+    const button = event.target.closest('[data-delete-code]');
+    if (!button) return;
+    const deleted = button.dataset.deleteCode;
+    if (!confirm(`Delete ${deleted}?`)) return;
+    EC.write(key, readCodes().filter(promo => promo.code !== deleted));
+    renderPromos();
+    promoFeedback.textContent = readCodes().some(promo => promo.code === deleted)
+      ? 'Could not delete the code in this browser.' : `${deleted} deleted.`;
+  });
+
+  campaignForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (generate.disabled) return;
+    const selected = promoSelect.value;
+    const promo = readCodes().find(entry => entry.code === selected && (!entry.expiry || entry.expiry >= today()));
+    if (selected && !promo) {
+      renderPromos();
+      campaignFeedback.textContent = 'That code is no longer active. Choose another code or continue without one.';
+      return;
+    }
+    generate.disabled = true;
+    draft.readOnly = true;
+    campaignFeedback.textContent = 'Generating draft…';
+    try {
+      const { goal, audience } = campaignForm.elements;
+      const message = await getAIReply([], {
+        language: getLanguage(),
+        campaign: { goal: goal.value, audience: audience.value, promo }
+      });
+      if (promo && !readCodes().some(entry => entry.code === promo.code && entry.discount === promo.discount &&
+          entry.expiry === promo.expiry && (!entry.expiry || entry.expiry >= today()))) {
+        campaignFeedback.textContent = 'That code changed while drafting. Generate again with an active code.';
+        return;
+      }
+      draft.value = message;
+      campaignFeedback.textContent = 'Draft ready. Review and edit it before copying.';
+    } catch {
+      campaignFeedback.textContent = 'Could not generate a draft. Try again or write your own message.';
+    } finally {
+      generate.disabled = false;
+      draft.readOnly = false;
+    }
+  });
+
+  $('[data-campaign-copy]').addEventListener('click', async () => {
+    const message = draft.value.trim();
+    if (!message) {
+      campaignFeedback.textContent = 'Write or generate a message first.';
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(message);
+      campaignFeedback.textContent = 'Message copied.';
+    } catch {
+      draft.focus();
+      draft.select();
+      campaignFeedback.textContent = 'Message selected. Use your device’s copy command.';
+    }
+  });
+  addEventListener('focus', renderPromos);
+  addEventListener('storage', event => { if (event.key === key) renderPromos(); });
+  renderPromos();
 }
 
 function shopper(user) {
