@@ -327,8 +327,15 @@ function farm(user) {
     }).join('') || '<p class="cart-empty">Nothing listed yet. <a href="#stock">Add stock</a></p>';
   }
   const week = [['Mon', 32], ['Tue', 45], ['Wed', 38], ['Thu', 60], ['Fri', 72], ['Sat', 95], ['Sun', 64]];
-  const bars = (rows, fmt) => { const max = Math.max(...rows.map(r => r[1])); return rows.map(([d, v]) => `<div><i style="height:${v / max * 100}%" title="${fmt(v)}"></i><span>${d}</span></div>`).join(''); };
-  $('[data-bars]').innerHTML = bars(week, v => `${v} orders`);
+  const bars = (rows, fmt, showValues = false) => {
+    const max = Math.max(1, ...rows.map(([, value]) => value));
+    return rows.map(([label, value]) => `
+      <div>
+        <i style="height:${value / max * 100}%" title="${fmt(value)}">${showValues ? `<b>${value}</b>` : ''}</i>
+        <span>${label}</span>
+      </div>`).join('');
+  };
+  $('[data-bars]').innerHTML = bars(week, v => `${v} orders`, true);
   $('[data-chats]').innerHTML = CHATS.slice(0, 3).map(chatRow).join('');
   $('[data-chats-all]').innerHTML = CHATS.map(chatRow).join('');
   $('[data-broadcast]').addEventListener('click', () => toast(`Harvest alert with ${stock.filter(s => s.listed).length} items sent to 214 customers`));
