@@ -311,6 +311,8 @@ main > .section:last-child { padding-bottom: 0; } /* footer margin already gives
 @media (max-width: 720px) { .feature-grid { grid-template-columns: 1fr; } }
 
 /* Pricing */
+#pricing .section-head { max-width: 880px; }
+#pricing .h-lg { font-size: min(6.5vw, clamp(32px, 4.2vw, 54px)); white-space: nowrap; }
 .pricing { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 880px; margin: 0 auto; }
 .plan { padding: 36px; display: grid; gap: 22px; align-content: start; }
 .plan.featured { border-color: rgba(59,125,50,.45); background: linear-gradient(160deg, rgba(59,125,50,.10), var(--glass)); }
