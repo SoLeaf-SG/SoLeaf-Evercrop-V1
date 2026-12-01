@@ -683,10 +683,11 @@ function shopper(user) {
       return `<article class="produce harvest-crop${q ? ' is-picked' : ''}">
         <button type="button" class="crop-pick" data-pick="${p.id}" aria-label="Pick ${p.name}, ${p.unit}, ${money(p.price)}">
           <span class="crop-plot" aria-hidden="true"><span class="crop-art" style="background-position:${artPosition(p.id)}"></span><span class="crop-plus">+</span></span>
-          <span class="crop-caption"><b>${p.name}</b><span>${farmName(p.farm)} · ${p.unit}</span></span>
-          <span class="price-row"><strong>${money(p.price)}</strong><s>${money(p.was)}</s></span>
+          <span class="crop-ticket">
+            <span class="crop-caption"><b>${p.name}</b><span>${farmName(p.farm)} · ${p.unit}</span></span>
+            <span class="price-row"><strong>${money(p.price)}</strong><s>${money(p.was)}</s></span>
+          </span>
         </button>
-        ${q ? quantity(p) : ''}
       </article>`;
     }).join('');
   }
