@@ -71,8 +71,9 @@ function initViews(fallback) {
   const hiddenRoutes = new Set([...document.querySelectorAll('.side nav a[hidden]')].map(link => link.hash.slice(1)));
   const show = () => {
     const want = location.hash.slice(1) || fallback;
-    const view = !hiddenRoutes.has(want) && views.some(v => v.dataset.view === want) ? want : fallback;
-    views.forEach(v => v.hidden = v.dataset.view !== view);
+    const matches = (v, route) => v.dataset.view === route || v.dataset.viewAlias === route;
+    const view = !hiddenRoutes.has(want) && views.some(v => matches(v, want)) ? want : fallback;
+    views.forEach(v => v.hidden = !matches(v, view));
     document.querySelectorAll('.side nav a, .tabbar a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + view));
     scrollTo(0, 0);
   };
@@ -648,9 +649,15 @@ function shopper(user) {
     { id: 'mint', name: 'Mint', farm: 'tengah', unit: '50 g', price: 2.2, was: 3.2 },
     { id: 'micro', name: 'Microgreens Mix', farm: 'tengah', unit: '80 g', price: 4.8, was: 6.5 },
     { id: 'chyesim', name: 'Chye Sim', farm: 'punggol', unit: '300 g', price: 2.4, was: 3.2 },
-    { id: 'spinach', name: 'Baby Spinach', farm: 'punggol', unit: '150 g', price: 2.9, was: 3.9 }
+    { id: 'spinach', name: 'Baby Spinach', farm: 'punggol', unit: '150 g', price: 2.9, was: 3.9 },
+    { id: 'oyster', name: 'Oyster Mushrooms', farm: 'harvest-box', unit: '200 g', price: 4.8, boxOnly: true, imageColumn: 0 },
+    { id: 'eggs', name: 'Eggs', farm: 'harvest-box', unit: '6 eggs', price: 4.5, boxOnly: true, imageColumn: 1 },
+    { id: 'barramundi', name: 'Barramundi', farm: 'harvest-box', unit: '250 g', price: 9.8, boxOnly: true, imageColumn: 2 }
   ];
-  const cart = {}; // product id -> qty
+  const shopCart = {}, boxCart = {};
+  let boxMode = location.hash === '#harvest-box';
+  let cart = boxMode ? boxCart : shopCart;
+  let boxSize = 5, fillingRecipe = false;
   // Positions follow the four-column harvest-crops.webp sheet.
   const cropDetails = {
     kailan: ['greens', 0, 0], bayam: ['greens', 1, 0], xbc: ['greens', 2, 0], butterhead: ['greens', 3, 0],
@@ -658,34 +665,83 @@ function shopper(user) {
     mint: ['herbs', 0, 2], micro: ['greens', 1, 2], chyesim: ['greens', 2, 2], spinach: ['greens', 3, 2]
   };
   const beds = [['all', 'All produce'], ['greens', 'Leafy greens'], ['herbs', 'Herbs'], ['fruit', 'Tomatoes']];
-  let bedIndex = 0;
+  let bedIndex = 0, shopBed = 0, shopSearch = '';
   const grid = $('[data-produce]'), search = $('[data-search]');
   const basketLines = $('[data-cart-lines]');
   const basketHeading = $('.cart h2');
   const bedTitle = $('#harvest-bed-title');
   const basketPreview = $('[data-basket-preview]'), miniBasket = $('[data-cart-bar]');
   const emptyBasket = $('[data-empty-basket]');
-  const quantity = p => `<div class="qty" role="group" aria-label="${p.name} quantity"><button type="button" data-dec="${p.id}" aria-label="Remove one ${p.name}">−</button><span>${cart[p.id]}</span><button type="button" data-inc="${p.id}" aria-label="Add one ${p.name}">+</button></div>`;
-  const artPosition = id => {
-    const [, column, row] = cropDetails[id];
-    return `${column * 100 / 3}% ${row * 50}%`;
+  const fulfilment = $('[data-box-fulfilment]'), recipeButton = $('[data-box-recipe]');
+  const recipeStatus = $('[data-box-recipe-status]'), suggestionButton = $('[data-box-suggestion]');
+  const itemCount = basket => Object.values(basket).reduce((total, qty) => total + qty, 0);
+  const available = p => boxMode || !p.boxOnly;
+  const productSource = p => p.boxOnly ? 'Harvest Box demo selection' : farmName(p.farm);
+  const quantity = (p, full) => `<div class="qty" role="group" aria-label="${p.name} quantity"><button type="button" data-dec="${p.id}" aria-label="Remove one ${p.name}">−</button><span>${cart[p.id]}</span><button type="button" data-inc="${p.id}" aria-label="Add one ${p.name}" ${full ? 'disabled' : ''}>+</button></div>`;
+  const cropArt = p => {
+    if (p.boxOnly) return `<span class="crop-art box-extra-art" style="background-position:${p.imageColumn * 50}% 0"></span>`;
+    const [, column, row] = cropDetails[p.id];
+    return `<span class="crop-art" style="background-position:${column * 100 / 3}% ${row * 50}%"></span>`;
   };
+  const recipeOrder = ['kailan', 'oyster', 'eggs', 'barramundi', 'basil', 'tomato', 'xbc', 'spinach'];
+  let lastRecommendationKey, recommendedProduct;
+  const pairing = () => {
+    const priorities = boxCart.barramundi ? ['basil', 'kailan'] : (boxCart.eggs ? ['oyster', 'spinach'] : ['eggs', 'oyster']);
+    return PRODUCTS.find(p => p.id === [...priorities, ...recipeOrder].find(id => !boxCart[id]));
+  };
+  async function requestRecipe(remaining) {
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ harvestRecipe: { remaining, selected: Object.keys(boxCart) } }),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) return null;
+      const { recipe } = await response.json();
+      if (typeof recipe?.name === 'string' && Array.isArray(recipe.ids) && recipe.ids.length === remaining
+        && recipe.ids.every(id => PRODUCTS.some(p => p.id === id))) return recipe;
+    } catch { /* The built-in pairing is available offline. */ }
+    return null;
+  }
 
+  function showSuggestion(product) {
+    suggestionButton.hidden = !product;
+    if (!product) return;
+    suggestionButton.dataset.pick = product.id;
+    suggestionButton.textContent = `Add ${product.name} to complete your box`;
+  }
+
+  function finalPick() {
+    const key = Object.keys(boxCart).sort().join(',');
+    if (lastRecommendationKey !== key) {
+      lastRecommendationKey = key;
+      recommendedProduct = null;
+      requestRecipe(1).then(recipe => {
+        if (!recipe || lastRecommendationKey !== key
+          || Object.keys(boxCart).sort().join(',') !== key) return;
+        recommendedProduct = PRODUCTS.find(p => p.id === recipe.ids[0]);
+        if (boxMode && itemCount(boxCart) === boxSize - 1) showSuggestion(recommendedProduct);
+      });
+    }
+    return recommendedProduct || pairing();
+  }
   function renderShop() {
     const [bed, title] = beds[bedIndex];
     if (bedTitle.textContent !== title) bedTitle.textContent = title;
     const query = search.value.trim().toLowerCase();
-    const list = PRODUCTS.filter(p => (bed === 'all' || cropDetails[p.id][0] === bed)
-      && (p.name.toLowerCase().includes(query) || farmName(p.farm).toLowerCase().includes(query)));
+    const list = PRODUCTS.filter(p => available(p) && (bed === 'all' || cropDetails[p.id]?.[0] === bed)
+      && (p.name.toLowerCase().includes(query) || productSource(p).toLowerCase().includes(query)));
+    const full = boxMode && itemCount(cart) >= boxSize;
     $('[data-empty]').hidden = list.length > 0;
     grid.innerHTML = list.map(p => {
       const q = cart[p.id] || 0;
       return `<article class="produce harvest-crop${q ? ' is-picked' : ''}">
-        <button type="button" class="crop-pick" data-pick="${p.id}" aria-label="Pick ${p.name}, ${p.unit}, ${money(p.price)}">
-          <span class="crop-plot" aria-hidden="true"><span class="crop-art" style="background-position:${artPosition(p.id)}"></span><span class="crop-plus">+</span></span>
+        <button type="button" class="crop-pick" data-pick="${p.id}" aria-label="Pick ${p.name}, ${p.unit}, ${money(p.price)}" ${full ? 'aria-disabled="true"' : ''}>
+          <span class="crop-plot" aria-hidden="true">${cropArt(p)}<span class="crop-plus">+</span></span>
           <span class="crop-ticket">
-            <span class="crop-caption"><b>${p.name}</b><span>${farmName(p.farm)} · ${p.unit}</span></span>
-            <span class="price-row"><strong>${money(p.price)}</strong><s>${money(p.was)}</s></span>
+            <span class="crop-caption"><b>${p.name}</b><span>${productSource(p)} · ${p.unit}</span></span>
+            <span class="price-row"><strong>${money(p.price)}</strong>${p.was ? `<s>${money(p.was)}</s>` : ''}</span>
           </span>
         </button>
       </article>`;
@@ -693,23 +749,37 @@ function shopper(user) {
   }
   function renderCart() {
     const lines = PRODUCTS.filter(p => cart[p.id]);
-    const count = lines.reduce((n, p) => n + cart[p.id], 0);
+    const count = itemCount(cart);
+    const full = boxMode && count === boxSize;
     const total = lines.reduce((n, p) => n + cart[p.id] * p.price, 0);
-    const saved = lines.reduce((n, p) => n + cart[p.id] * (p.was - p.price), 0);
-    $('[data-cart-count]').textContent = `${count} item${count === 1 ? '' : 's'}`;
+    const saved = lines.reduce((n, p) => n + cart[p.id] * ((p.was ?? p.price) - p.price), 0);
+    $('[data-cart-count]').textContent = boxMode ? `${count}/${boxSize} items` : `${count} item${count === 1 ? '' : 's'}`;
     basketLines.innerHTML = lines.length
-      ? lines.map(p => `<div class="basket-item"><div class="cart-line"><div>${p.name}<span>${farmName(p.farm)}</span></div><b>${money(cart[p.id] * p.price)}</b></div>${quantity(p)}</div>`).join('')
+      ? lines.map(p => `<div class="basket-item"><div class="cart-line"><div>${p.name}<span>${productSource(p)}</span></div><b>${money(cart[p.id] * p.price)}</b></div>${quantity(p, full)}</div>`).join('')
       : '<p class="cart-empty">Your basket is empty. Pick a crop to get started.</p>';
     $('[data-cart-total]').textContent = money(total);
     $('[data-cart-saved]').textContent = money(saved);
     const farms = new Set(lines.map(p => p.farm)).size;
-    $('[data-cart-note]').textContent = farms > 1 ? `Goes to ${farms} farms as separate orders · +${farms * 30} water` : 'Pay by PayNow once the farm confirms · +30 water';
-    $('[data-checkout]').disabled = !lines.length;
+    $('[data-cart-note]').textContent = boxMode ? 'Demo only. No money is transferred. Completed boxes earn +30 water.'
+      : farms > 1 ? `Goes to ${farms} farms as separate orders · +${farms * 30} water` : 'Pay by PayNow once the farm confirms · +30 water';
+    $('[data-checkout]').disabled = boxMode ? !full || !fulfilment.value : !lines.length;
     emptyBasket.hidden = !lines.length;
     miniBasket.hidden = !lines.length;
-    const preview = lines.flatMap(p => Array(Math.min(cart[p.id], 5)).fill(p)).slice(0, 5);
-    basketPreview.innerHTML = preview.map(p => `<span class="crop-art" style="background-position:${artPosition(p.id)}"></span>`).join('');
-    $('[data-cart-bar-text]').textContent = `${count} item${count === 1 ? '' : 's'} · ${money(total)}`;
+    const previewLimit = boxMode ? boxSize : 5;
+    const preview = lines.flatMap(p => Array(Math.min(cart[p.id], previewLimit)).fill(p)).slice(0, previewLimit);
+    basketPreview.innerHTML = preview.map(cropArt).join('');
+    $('[data-cart-bar-text]').textContent = boxMode ? `${count}/${boxSize} · ${money(total)}` : `${count} item${count === 1 ? '' : 's'} · ${money(total)}`;
+    if (!boxMode) return;
+    const progress = $('[data-box-progress]');
+    progress.max = boxSize;
+    progress.value = count;
+    const remaining = boxSize - count;
+    const suggestion = remaining === 1 ? finalPick() : null;
+    $('[data-box-progress-note]').textContent = full ? 'Box complete. Free HDB group-buy drop-off in this demo.'
+      : `Add ${remaining} more ${remaining === 1 ? 'item' : 'items'} to unlock free HDB group-buy drop-off.`;
+    showSuggestion(suggestion);
+    fulfilment.disabled = !full;
+    recipeButton.disabled = full || fillingRecipe;
   }
   function flyToBasket(art) {
     if (!art || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -746,6 +816,7 @@ function shopper(user) {
     if (!button) return;
     const { pick, inc, dec } = button.dataset;
     const id = pick || inc || dec;
+    if (!dec && boxMode && itemCount(cart) >= boxSize) return;
     const inBasket = basketLines.contains(button);
     const restoreFocus = document.activeElement === button;
     cart[id] = Math.max(0, (cart[id] || 0) + (dec ? -1 : 1));
@@ -756,6 +827,7 @@ function shopper(user) {
     const action = pick ? 'pick' : dec ? 'dec' : 'inc';
     const updated = area.querySelector(`[data-${action}="${id}"]`);
     if (restoreFocus) (updated || (inBasket ? basketHeading : grid.querySelector(`[data-pick="${id}"]`)))?.focus({ preventScroll: true });
+    if (restoreFocus && button === suggestionButton) basketHeading.focus({ preventScroll: true });
     if (!inBasket && !dec) flyToBasket(grid.querySelector(`[data-pick="${id}"] .crop-art`));
   });
   $('.harvest-stand-head').addEventListener('click', e => {
@@ -765,6 +837,68 @@ function shopper(user) {
     renderShop();
   });
   search.addEventListener('input', renderShop);
+  document.querySelectorAll('[name="box-size"]').forEach(radio => radio.addEventListener('change', () => {
+    const size = Number(radio.value);
+    if (itemCount(boxCart) > size) {
+      $(`[name="box-size"][value="${boxSize}"]`).checked = true;
+      toast(`Remove items before switching to a ${size}-item box.`);
+      return;
+    }
+    boxSize = size;
+    renderShop();
+    renderCart();
+  }));
+  fulfilment.addEventListener('change', renderCart);
+  recipeButton.addEventListener('click', async () => {
+    if (!boxMode || fillingRecipe) return;
+    const remaining = boxSize - itemCount(boxCart);
+    if (!remaining) return;
+    const startingSize = boxSize, startingCart = JSON.stringify(boxCart);
+    fillingRecipe = true;
+    recipeStatus.textContent = 'Finding a recipe…';
+    renderCart();
+    const suggestion = await requestRecipe(remaining);
+    fillingRecipe = false;
+    if (!boxMode || boxSize !== startingSize || JSON.stringify(boxCart) !== startingCart) {
+      recipeStatus.textContent = '';
+      renderCart();
+      return;
+    }
+    const fallback = [pairing()?.id, ...recipeOrder].filter(id => id && !boxCart[id]);
+    const ids = suggestion?.ids || [...new Set(fallback)].slice(0, remaining);
+    ids.forEach(id => boxCart[id] = (boxCart[id] || 0) + 1);
+    recipeStatus.textContent = suggestion ? `${suggestion.name} · ${ids.length} added` : `Suggested harvest mix · ${ids.length} added`;
+    renderShop();
+    renderCart();
+  });
+
+  function renderShopRoute() {
+    $('[data-view="shop"]').dataset.shopMode = boxMode ? 'box' : 'shop';
+    document.querySelectorAll('[data-box-only]').forEach(el => el.hidden = !boxMode);
+    $('[data-shop-title]').textContent = boxMode ? 'Build a Harvest Box' : 'Shop farms';
+    $('[data-shop-intro]').textContent = boxMode ? 'Pick a box size, fill it with fresh harvests, and choose how to receive it.'
+      : 'Farm prices, harvested this week. Every order earns +30 water.';
+    $('[data-basket-title]').textContent = boxMode ? 'Your harvest box' : 'Harvest basket';
+    $('[data-checkout-label]').textContent = boxMode ? 'Simulate PayNow payment' : 'Place order';
+    renderShop();
+    renderCart();
+  }
+  addEventListener('hashchange', () => {
+    const nextMode = location.hash === '#harvest-box';
+    if (nextMode === boxMode) return;
+    if (nextMode) {
+      shopBed = bedIndex;
+      shopSearch = search.value;
+      bedIndex = 0;
+      search.value = '';
+    } else {
+      bedIndex = shopBed;
+      search.value = shopSearch;
+    }
+    boxMode = nextMode;
+    cart = boxMode ? boxCart : shopCart;
+    renderShopRoute();
+  });
 
   /* ---------- My orders ---------- */
   const orders = EC.read(ordersKey, null) || [
@@ -779,21 +913,30 @@ function shopper(user) {
     $('[data-o-spent]').textContent = money(orders.reduce((n, o) => n + sum(o), 0));
     document.querySelectorAll('[data-saved]').forEach(el => el.textContent = money(orders.reduce((n, o) => n + sum(o, 'saved'), 0)));
     $('[data-my-orders]').innerHTML = orders.map(o => `<tr>
-      <td>${o.id}</td><td>${o.date}</td><td>${farmName(o.farm)}</td>
+      <td>${o.id}</td><td>${o.date}</td><td>${o.fulfilment ? `Harvest Box<br><small>${esc(o.fulfilment)} · Demo PayNow</small>` : farmName(o.farm)}</td>
       <td class="wrap">${o.items.map(i => `${i.name} × ${i.qty}`).join(', ')}</td>
       <td>${money(sum(o))}</td><td><span class="badge ${STATUS[o.status]}">${o.status}</span></td></tr>`).join('');
   }
 
   $('[data-checkout]').addEventListener('click', () => {
+    if (boxMode && (itemCount(cart) !== boxSize || !fulfilment.value)) return;
     const byFarm = {};
-    PRODUCTS.filter(p => cart[p.id]).forEach(p => (byFarm[p.farm] ||= []).push({ name: p.name, qty: cart[p.id], price: p.price, was: p.was }));
+    PRODUCTS.filter(p => cart[p.id]).forEach(p => (byFarm[boxMode ? 'harvest-box' : p.farm] ||= [])
+      .push({ name: p.name, qty: cart[p.id], price: p.price, was: p.was ?? p.price }));
     const farms = Object.keys(byFarm);
     if (!farms.length) return;
     const date = new Date().toLocaleDateString('en-SG', { day: 'numeric', month: 'short' });
-    let next = Math.max(...orders.map(o => +o.id.slice(1))) + 1;
-    farms.forEach(f => orders.unshift({ id: '#' + next++, date, farm: f, status: 'Confirmed', items: byFarm[f] }));
+    let next = Math.max(0, ...orders.map(o => +o.id.slice(1))) + 1;
+    farms.forEach(f => orders.unshift({
+      id: '#' + next++, date, farm: f, status: 'Confirmed', items: byFarm[f],
+      ...(boxMode && { fulfilment: fulfilment.value, payment: 'demo-paynow' })
+    }));
     EC.write(ordersKey, orders);
     Object.keys(cart).forEach(k => delete cart[k]);
+    if (boxMode) {
+      fulfilment.value = '';
+      recipeStatus.textContent = '';
+    }
     renderShop(); renderCart(); renderOrders();
     addWater(30 * farms.length, `Order placed · +${30 * farms.length} water`);
     location.hash = '#orders';
@@ -861,5 +1004,5 @@ function shopper(user) {
     })
   });
 
-  renderTree(); renderShop(); renderCart(); renderOrders(); syncShopBtn(); show();
+  renderTree(); renderShopRoute(); renderOrders(); syncShopBtn(); show();
 }

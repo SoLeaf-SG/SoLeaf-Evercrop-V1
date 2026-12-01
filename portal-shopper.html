@@ -15,6 +15,7 @@
       <nav aria-label="Portal">
         <a href="#tree"><i data-i="tree"></i>My tree</a>
         <a href="#shop"><i data-i="cart"></i>Shop farms</a>
+        <a href="#harvest-box"><i data-i="gift"></i>Harvest Box</a>
         <a href="#orders"><i data-i="box"></i>My orders</a>
         <a href="#map"><i data-i="pin"></i>Farm map</a>
         <a href="#settings"><i data-i="settings"></i>Settings</a>
@@ -67,17 +68,28 @@
         </section>
 
         <!-- Shop farms -->
-        <section class="view" data-view="shop" hidden>
+        <section class="view" data-view="shop" data-view-alias="harvest-box" hidden>
           <div class="main-head">
             <div>
-              <h1>Shop farms</h1>
-              <p>Farm prices, harvested this week. Every order earns +30 water.</p>
+              <h1 data-shop-title>Shop farms</h1>
+              <p data-shop-intro>Farm prices, harvested this week. Every order earns +30 water.</p>
             </div>
           </div>
           <div class="shop-layout">
             <div class="shop-main">
-              <div class="shop-tools">
-                <label class="search"><i data-i="search"></i><input type="search" placeholder="Search produce" aria-label="Search produce" data-search></label>
+              <div class="shop-toolbar">
+                <div class="box-size" role="group" aria-labelledby="box-size-label" data-box-only hidden>
+                  <span id="box-size-label">Box size</span>
+                  <div class="box-size-options">
+                    <label><input type="radio" name="box-size" value="5" checked><span>Small <small>5 items</small></span></label>
+                    <label><input type="radio" name="box-size" value="8"><span>Family <small>8 items</small></span></label>
+                  </div>
+                </div>
+                <div class="shop-tools">
+                  <label class="search"><i data-i="search"></i><input type="search" placeholder="Find produce" aria-label="Search produce" data-search></label>
+                  <button type="button" class="btn btn-sm box-recipe" data-box-recipe data-box-only hidden aria-label="Fill with AI Recipe"><i data-i="bolt"></i> AI recipe</button>
+                  <p class="box-recipe-status" role="status" data-box-recipe-status data-box-only hidden></p>
+                </div>
               </div>
               <section class="harvest-stand" aria-labelledby="harvest-bed-title">
                 <div class="harvest-stand-head">
@@ -90,14 +102,29 @@
               </section>
             </div>
             <aside class="card panel cart">
-              <div class="panel-head"><h2 tabindex="-1"><i data-i="box"></i> Harvest basket</h2><span class="badge ok" data-cart-count aria-live="polite">0 items</span></div>
+              <div class="panel-head"><h2 tabindex="-1"><i data-i="box"></i> <span data-basket-title>Harvest basket</span></h2><span class="badge ok" data-cart-count aria-live="polite">0 items</span></div>
               <div class="basket-display" aria-hidden="true"><div class="basket-crate" data-basket-preview></div></div>
+              <div class="box-progress" data-box-only hidden>
+                <progress data-box-progress value="0" max="5" aria-label="Harvest box progress"></progress>
+                <p data-box-progress-note></p>
+                <button type="button" class="btn btn-ghost btn-sm btn-block" data-box-suggestion hidden></button>
+              </div>
               <div class="cart-lines" data-cart-lines></div>
               <div class="cart-sum">
                 <div><span>You save</span><b class="saved" data-cart-saved>$0.00</b></div>
                 <div class="total"><span>Total</span><b data-cart-total>$0.00</b></div>
               </div>
-              <button class="btn btn-primary btn-block" data-checkout disabled><i data-i="cart"></i>Place order</button>
+              <div class="box-fulfilment" data-box-only hidden>
+                <label for="box-fulfilment">Fulfilment</label>
+                <select id="box-fulfilment" data-box-fulfilment disabled>
+                  <option value="">Select a fulfilment option</option>
+                  <option>HDB Group Buy Drop-off</option>
+                  <option>Farm Pickup</option>
+                  <option>Smart Vending Locker</option>
+                  <option>Direct Delivery</option>
+                </select>
+              </div>
+              <button class="btn btn-primary btn-block" data-checkout disabled><i data-i="cart"></i><span data-checkout-label>Place order</span></button>
               <button type="button" class="btn btn-ghost btn-sm btn-block" data-empty-basket hidden>Empty basket</button>
               <p class="cart-note" data-cart-note></p>
             </aside>

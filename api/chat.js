@@ -28,6 +28,12 @@ orders, accept payments or change an account. If asked about unrelated topics,
 steer the conversation back to EverCrop.`;
 
 const LANGUAGES = { en: 'English', zh: 'Simplified Chinese', ms: 'Malay', ta: 'Tamil' };
+const HARVEST_CATALOG = {
+  kailan: 'Kai Lan', bayam: 'Bayam', xbc: 'Xiao Bai Cai', butterhead: 'Butterhead Lettuce',
+  kale: 'Curly Kale', tomato: 'Cherry Tomato', herbs: 'Mixed Herbs', basil: 'Thai Basil',
+  mint: 'Mint', micro: 'Microgreens Mix', chyesim: 'Chye Sim', spinach: 'Baby Spinach',
+  oyster: 'Oyster Mushrooms', eggs: 'Eggs', barramundi: 'Barramundi'
+};
 const CAMPAIGN_GOALS = { harvest: 'announce a harvest', surplus: 'clear surplus produce', seasonal: 'promote a seasonal offer', returning: 'encourage shoppers to return' };
 const CAMPAIGN_AUDIENCES = { all: 'all shoppers', regulars: 'regular customers', new: 'first-time shoppers', inactive: 'inactive shoppers' };
 const SUMMARY_FIELDS = {
@@ -110,8 +116,18 @@ module.exports = async function chat(req, res) {
     return res.status(403).json({ error: 'Open EverCrop to use the chat.' });
   }
 
-  const { campaign, language, messages } = req.body || {};
-  const draftPrompt = campaign ? campaignPrompt(campaign, language) : '';
+  const { campaign, harvestRecipe, language, messages } = req.body || {};
+  const recipeMode = harvestRecipe != null;
+  if (recipeMode && (campaign || !Number.isInteger(harvestRecipe.remaining) ||
+    harvestRecipe.remaining < 1 || harvestRecipe.remaining > 8 ||
+    !Array.isArray(harvestRecipe.selected) || harvestRecipe.selected.length > 7 ||
+    harvestRecipe.selected.some(id => typeof id !== 'string' || !Object.hasOwn(HARVEST_CATALOG, id)))) {
+    return res.status(400).json({ error: 'Choose a valid harvest box selection.' });
+  }
+  const draftPrompt = recipeMode ? `Complete a Singapore farm box for a coherent meal. Catalog: ${JSON.stringify(HARVEST_CATALOG)}.
+Selected product IDs: ${JSON.stringify(harvestRecipe.selected)}. Choose exactly ${harvestRecipe.remaining} additional catalog IDs.
+Prefer varied ingredients and complement what is already selected. Return JSON only: {"name":"short meal name","ids":["catalog id"]}.`
+    : campaign ? campaignPrompt(campaign, language) : '';
   const suggestPromo = campaign?.suggestPromo === true;
   if (campaign && !draftPrompt) {
     return res.status(400).json({ error: 'Choose a valid campaign goal, audience and promo code.' });
@@ -139,10 +155,10 @@ module.exports = async function chat(req, res) {
         model: 'openai/gpt-oss-20b',
         reasoning_effort: 'low',
         max_completion_tokens: draftPrompt ? 1200 : 600,
-        ...(suggestPromo && { response_format: { type: 'json_object' } }),
+        ...((suggestPromo || recipeMode) && { response_format: { type: 'json_object' } }),
         messages: draftPrompt ? [
           { role: 'system', content: draftPrompt },
-          { role: 'user', content: suggestPromo ? 'Generate the promo suggestion as JSON.' : 'Write the campaign message.' }
+          { role: 'user', content: recipeMode ? 'Suggest ingredients as JSON.' : suggestPromo ? 'Generate the promo suggestion as JSON.' : 'Write the campaign message.' }
         ] : [
           { role: 'system', content: SYSTEM_PROMPT + '\n\n' + dashboardPrompt(req.body) },
           ...messages.map(({ role, content }) => ({ role, content }))
@@ -159,7 +175,13 @@ module.exports = async function chat(req, res) {
 
     const data = await response.json();
     const answer = data.choices?.[0]?.message?.content?.trim();
-    if (answer && suggestPromo) {
+    if (answer && recipeMode) {
+      const { name, ids } = JSON.parse(answer);
+      if (typeof name === 'string' && name.trim() && Array.isArray(ids) &&
+        ids.length === harvestRecipe.remaining && ids.every(id => typeof id === 'string' && Object.hasOwn(HARVEST_CATALOG, id))) {
+        return res.status(200).json({ recipe: { name: name.trim().slice(0, 80), ids } });
+      }
+    } else if (answer && suggestPromo) {
       const { code, discount, validDays } = JSON.parse(answer);
       if (typeof code === 'string' && /^[A-Z0-9_-]{3,20}$/.test(code) &&
           Number.isInteger(discount) && discount >= 5 && discount <= 25 &&
