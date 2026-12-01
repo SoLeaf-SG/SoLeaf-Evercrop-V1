@@ -651,24 +651,43 @@ function shopper(user) {
     { id: 'spinach', name: 'Baby Spinach', farm: 'punggol', unit: '150 g', price: 2.9, was: 3.9 }
   ];
   const cart = {}; // product id -> qty
-  let farmFilter = 'all', query = '';
-  const grid = $('[data-produce]'), chips = $('[data-farm-chips]');
+  // Positions follow the four-column harvest-crops.webp sheet.
+  const cropDetails = {
+    kailan: ['greens', 0, 0], bayam: ['greens', 1, 0], xbc: ['greens', 2, 0], butterhead: ['greens', 3, 0],
+    kale: ['greens', 0, 1], tomato: ['fruit', 1, 1], herbs: ['herbs', 2, 1], basil: ['herbs', 3, 1],
+    mint: ['herbs', 0, 2], micro: ['greens', 1, 2], chyesim: ['greens', 2, 2], spinach: ['greens', 3, 2]
+  };
+  const beds = [['all', 'All produce'], ['greens', 'Leafy greens'], ['herbs', 'Herbs'], ['fruit', 'Tomatoes']];
+  let bedIndex = 0;
+  const grid = $('[data-produce]'), search = $('[data-search]');
+  const basketLines = $('[data-cart-lines]');
+  const basketHeading = $('.cart h2');
+  const bedTitle = $('#harvest-bed-title');
+  const basketPreview = $('[data-basket-preview]'), miniBasket = $('[data-cart-bar]');
+  const emptyBasket = $('[data-empty-basket]');
+  const quantity = p => `<div class="qty" role="group" aria-label="${p.name} quantity"><button type="button" data-dec="${p.id}" aria-label="Remove one ${p.name}">−</button><span>${cart[p.id]}</span><button type="button" data-inc="${p.id}" aria-label="Add one ${p.name}">+</button></div>`;
+  const artPosition = id => {
+    const [, column, row] = cropDetails[id];
+    return `${column * 100 / 3}% ${row * 50}%`;
+  };
 
-  function renderChips() {
-    chips.innerHTML = [['all', 'All farms'], ...FARMS.map(f => [f.id, f.name])]
-      .map(([id, n]) => `<button type="button" data-farm="${id}" aria-pressed="${id === farmFilter}">${n}</button>`).join('');
-  }
   function renderShop() {
-    const list = PRODUCTS.filter(p => (farmFilter === 'all' || p.farm === farmFilter) && p.name.toLowerCase().includes(query));
+    const [bed, title] = beds[bedIndex];
+    if (bedTitle.textContent !== title) bedTitle.textContent = title;
+    const query = search.value.trim().toLowerCase();
+    const list = PRODUCTS.filter(p => (bed === 'all' || cropDetails[p.id][0] === bed)
+      && (p.name.toLowerCase().includes(query) || farmName(p.farm).toLowerCase().includes(query)));
     $('[data-empty]').hidden = list.length > 0;
     grid.innerHTML = list.map(p => {
       const q = cart[p.id] || 0;
-      return `<div class="produce">
-        <div><b>${p.name}</b><span>${farmName(p.farm)} · ${p.unit}</span></div>
-        <div class="price-row"><strong>${money(p.price)}</strong><s>${money(p.was)}</s></div>
-        ${q ? `<div class="qty"><button type="button" data-dec="${p.id}" aria-label="Remove one ${p.name}">−</button><span>${q}</span><button type="button" data-inc="${p.id}" aria-label="Add one ${p.name}">+</button></div>`
-            : `<button type="button" class="btn btn-ghost btn-sm" data-inc="${p.id}">Add to order</button>`}
-      </div>`;
+      return `<article class="produce harvest-crop${q ? ' is-picked' : ''}">
+        <button type="button" class="crop-pick" data-pick="${p.id}" aria-label="Pick ${p.name}, ${p.unit}, ${money(p.price)}">
+          <span class="crop-plot" aria-hidden="true"><span class="crop-art" style="background-position:${artPosition(p.id)}"></span><span class="crop-plus">+</span></span>
+          <span class="crop-caption"><b>${p.name}</b><span>${farmName(p.farm)} · ${p.unit}</span></span>
+          <span class="price-row"><strong>${money(p.price)}</strong><s>${money(p.was)}</s></span>
+        </button>
+        ${q ? quantity(p) : ''}
+      </article>`;
     }).join('');
   }
   function renderCart() {
@@ -677,30 +696,74 @@ function shopper(user) {
     const total = lines.reduce((n, p) => n + cart[p.id] * p.price, 0);
     const saved = lines.reduce((n, p) => n + cart[p.id] * (p.was - p.price), 0);
     $('[data-cart-count]').textContent = `${count} item${count === 1 ? '' : 's'}`;
-    $('[data-cart-lines]').innerHTML = lines.length
-      ? lines.map(p => `<div class="cart-line"><div>${p.name} × ${cart[p.id]}<span>${farmName(p.farm)}</span></div><b>${money(cart[p.id] * p.price)}</b></div>`).join('')
-      : '<p class="cart-empty">Your order is empty. Add something fresh!</p>';
+    basketLines.innerHTML = lines.length
+      ? lines.map(p => `<div class="basket-item"><div class="cart-line"><div>${p.name}<span>${farmName(p.farm)}</span></div><b>${money(cart[p.id] * p.price)}</b></div>${quantity(p)}</div>`).join('')
+      : '<p class="cart-empty">Your basket is empty. Pick a crop to get started.</p>';
     $('[data-cart-total]').textContent = money(total);
     $('[data-cart-saved]').textContent = money(saved);
     const farms = new Set(lines.map(p => p.farm)).size;
     $('[data-cart-note]').textContent = farms > 1 ? `Goes to ${farms} farms as separate orders · +${farms * 30} water` : 'Pay by PayNow once the farm confirms · +30 water';
     $('[data-checkout]').disabled = !lines.length;
-    $('[data-cart-bar]').hidden = !lines.length; // small screens only (CSS); cart sits below the grid there
+    emptyBasket.hidden = !lines.length;
+    miniBasket.hidden = !lines.length;
+    const preview = lines.flatMap(p => Array(Math.min(cart[p.id], 5)).fill(p)).slice(0, 5);
+    basketPreview.innerHTML = preview.map(p => `<span class="crop-art" style="background-position:${artPosition(p.id)}"></span>`).join('');
     $('[data-cart-bar-text]').textContent = `${count} item${count === 1 ? '' : 's'} · ${money(total)}`;
   }
-  $('[data-cart-jump]').addEventListener('click', () => $('.cart').scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  const setQty = (id, d) => { cart[id] = Math.max(0, (cart[id] || 0) + d); if (!cart[id]) delete cart[id]; renderShop(); renderCart(); };
-
-  grid.addEventListener('click', e => {
-    const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]');
-    if (inc) setQty(inc.dataset.inc, 1);
-    if (dec) setQty(dec.dataset.dec, -1);
+  function flyToBasket(art) {
+    if (!art || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const from = art.getBoundingClientRect();
+    const target = (miniBasket.offsetWidth ? miniBasket : basketPreview).getBoundingClientRect();
+    if (target.bottom <= 0 || target.top >= innerHeight) {
+      art.classList.add('is-harvesting');
+      return;
+    }
+    const startX = from.left + from.width / 2 - 32, startY = from.top + from.height / 2 - 32;
+    const x = target.left + target.width / 2 - 32 - startX;
+    const y = target.top + target.height / 2 - 32 - startY;
+    const flying = art.cloneNode();
+    flying.classList.add('flying-crop');
+    flying.setAttribute('aria-hidden', 'true');
+    Object.assign(flying.style, { left: `${startX}px`, top: `${startY}px` });
+    document.body.append(flying);
+    const motion = flying.animate([
+      { transform: 'scale(.85)' },
+      { transform: `translate(${x * .45}px, ${y * .45 - 55}px) rotate(-12deg)`, offset: .46 },
+      { transform: `translate(${x}px, ${y}px) scale(.4) rotate(8deg)`, opacity: .15 }
+    ], { duration: 520, easing: 'ease-in-out' });
+    motion.finished.then(() => flying.remove(), () => flying.remove());
+  }
+  $('[data-cart-jump]').addEventListener('click', () => basketHeading.focus());
+  emptyBasket.addEventListener('click', () => {
+    Object.keys(cart).forEach(id => delete cart[id]);
+    renderShop();
+    renderCart();
+    basketHeading.focus({ preventScroll: true });
   });
-  chips.addEventListener('click', e => {
-    const b = e.target.closest('[data-farm]'); if (!b) return;
-    farmFilter = b.dataset.farm; renderChips(); renderShop();
+  $('.shop-layout').addEventListener('click', e => {
+    const button = e.target.closest('[data-pick], [data-inc], [data-dec]');
+    if (!button) return;
+    const { pick, inc, dec } = button.dataset;
+    const id = pick || inc || dec;
+    const inBasket = basketLines.contains(button);
+    const restoreFocus = document.activeElement === button;
+    cart[id] = Math.max(0, (cart[id] || 0) + (dec ? -1 : 1));
+    if (!cart[id]) delete cart[id];
+    renderShop();
+    renderCart();
+    const area = inBasket ? basketLines : grid;
+    const action = pick ? 'pick' : dec ? 'dec' : 'inc';
+    const updated = area.querySelector(`[data-${action}="${id}"]`);
+    if (restoreFocus) (updated || (inBasket ? basketHeading : grid.querySelector(`[data-pick="${id}"]`)))?.focus({ preventScroll: true });
+    if (!inBasket && !dec) flyToBasket(grid.querySelector(`[data-pick="${id}"] .crop-art`));
   });
-  $('[data-search]').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); renderShop(); });
+  $('.harvest-stand-head').addEventListener('click', e => {
+    const arrow = e.target.closest('[data-bed-step]');
+    if (!arrow) return;
+    bedIndex = (bedIndex + Number(arrow.dataset.bedStep) + beds.length) % beds.length;
+    renderShop();
+  });
+  search.addEventListener('input', renderShop);
 
   /* ---------- My orders ---------- */
   const orders = EC.read(ordersKey, null) || [
@@ -740,7 +803,12 @@ function shopper(user) {
   const activeFarm = () => (document.querySelector('.farm-item.active') || {}).dataset?.id || FARMS[0].id;
   const syncShopBtn = () => { shopFarmBtn.textContent = `Shop ${farmName(activeFarm())}`; };
   document.querySelectorAll('.pin, .farm-item').forEach(el => el.addEventListener('click', syncShopBtn));
-  shopFarmBtn.addEventListener('click', () => { farmFilter = activeFarm(); renderChips(); renderShop(); location.hash = '#shop'; });
+  shopFarmBtn.addEventListener('click', () => {
+    bedIndex = 0;
+    search.value = farmName(activeFarm());
+    renderShop();
+    location.hash = '#shop';
+  });
 
   /* ---------- Settings ---------- */
   const profile = EC.read(profileKey, { phone: '', address: '', notify: { orders: true, harvest: true, tree: false, news: false } });
@@ -792,5 +860,5 @@ function shopper(user) {
     })
   });
 
-  renderTree(); renderChips(); renderShop(); renderCart(); renderOrders(); syncShopBtn(); show();
+  renderTree(); renderShop(); renderCart(); renderOrders(); syncShopBtn(); show();
 }

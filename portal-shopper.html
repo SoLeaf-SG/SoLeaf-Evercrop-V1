@@ -79,22 +79,30 @@
               <div class="shop-tools">
                 <label class="search"><i data-i="search"></i><input type="search" placeholder="Search produce" aria-label="Search produce" data-search></label>
               </div>
-              <div class="chips" data-farm-chips role="group" aria-label="Filter by farm"></div>
-              <div class="produce-grid" data-produce></div>
-              <p class="cart-empty" data-empty hidden>Nothing matches that search. Try another farm or keyword.</p>
+              <section class="harvest-stand" aria-labelledby="harvest-bed-title">
+                <div class="harvest-stand-head">
+                  <button type="button" class="bed-arrow" data-bed-step="-1" aria-label="Previous farm bed">‹</button>
+                  <h2 id="harvest-bed-title" aria-live="polite">All produce</h2>
+                  <button type="button" class="bed-arrow" data-bed-step="1" aria-label="Next farm bed">›</button>
+                </div>
+                <div class="produce-grid harvest-bed" data-produce></div>
+                <p class="cart-empty" data-empty hidden>No crops match in this bed.</p>
+              </section>
             </div>
             <aside class="card panel cart">
-              <div class="panel-head"><h2>Your order</h2><span class="badge ok" data-cart-count>0 items</span></div>
+              <div class="panel-head"><h2 tabindex="-1"><i data-i="box"></i> Harvest basket</h2><span class="badge ok" data-cart-count aria-live="polite">0 items</span></div>
+              <div class="basket-display" aria-hidden="true"><div class="basket-crate" data-basket-preview></div></div>
               <div class="cart-lines" data-cart-lines></div>
               <div class="cart-sum">
                 <div><span>You save</span><b class="saved" data-cart-saved>$0.00</b></div>
                 <div class="total"><span>Total</span><b data-cart-total>$0.00</b></div>
               </div>
               <button class="btn btn-primary btn-block" data-checkout disabled><i data-i="cart"></i>Place order</button>
+              <button type="button" class="btn btn-ghost btn-sm btn-block" data-empty-basket hidden>Empty basket</button>
               <p class="cart-note" data-cart-note></p>
             </aside>
           </div>
-          <div class="cart-bar" data-cart-bar hidden><b data-cart-bar-text></b><button type="button" class="btn btn-sm" data-cart-jump>View order</button></div>
+          <div class="cart-bar" data-cart-bar hidden><b data-cart-bar-text></b><button type="button" class="btn btn-sm" data-cart-jump>View basket</button></div>
         </section>
 
         <!-- My orders -->
