@@ -637,51 +637,116 @@ function shopper(user) {
   });
 
   /* ---------- Shop farms ---------- */
-  const PRODUCTS = [
-    { id: 'kailan', name: 'Kai Lan', farm: 'kranji', unit: '300 g', price: 2.8, was: 3.9 },
-    { id: 'bayam', name: 'Bayam', farm: 'kranji', unit: '300 g', price: 2.5, was: 3.4 },
-    { id: 'xbc', name: 'Xiao Bai Cai', farm: 'kranji', unit: '300 g', price: 2.6, was: 3.5 },
-    { id: 'butterhead', name: 'Butterhead Lettuce', farm: 'lck', unit: '1 head', price: 3.0, was: 4.2 },
-    { id: 'kale', name: 'Curly Kale', farm: 'lck', unit: '200 g', price: 4.5, was: 6.2 },
-    { id: 'tomato', name: 'Cherry Tomato', farm: 'neotiew', unit: '250 g', price: 4.2, was: 5.9 },
-    { id: 'herbs', name: 'Mixed Herbs', farm: 'neotiew', unit: '50 g', price: 3.2, was: 4.5 },
-    { id: 'basil', name: 'Thai Basil', farm: 'tengah', unit: '50 g', price: 2.2, was: 3.5 },
-    { id: 'mint', name: 'Mint', farm: 'tengah', unit: '50 g', price: 2.2, was: 3.2 },
-    { id: 'micro', name: 'Microgreens Mix', farm: 'tengah', unit: '80 g', price: 4.8, was: 6.5 },
-    { id: 'chyesim', name: 'Chye Sim', farm: 'punggol', unit: '300 g', price: 2.4, was: 3.2 },
-    { id: 'spinach', name: 'Baby Spinach', farm: 'punggol', unit: '150 g', price: 2.9, was: 3.9 },
-    { id: 'oyster', name: 'Oyster Mushrooms', farm: 'harvest-box', unit: '200 g', price: 4.8, boxOnly: true, imageColumn: 0 },
-    { id: 'eggs', name: 'Eggs', farm: 'harvest-box', unit: '6 eggs', price: 4.5, boxOnly: true, imageColumn: 1 },
-    { id: 'barramundi', name: 'Barramundi', farm: 'harvest-box', unit: '250 g', price: 9.8, boxOnly: true, imageColumn: 2 }
+  const CATEGORIES = [
+    { id: 'leafy', num: 1, label: 'Leafy Greens', sub: 'Fresh harvested kailan, bayam, chye sim & crisp greens' },
+    { id: 'herbs', num: 2, label: 'Herbs & Aromatics', sub: 'Fragrant Thai basil, mint, mixed herbs & spring onions' },
+    { id: 'fruits', num: 3, label: 'Fruits & Vegetables', sub: 'Vine cherry tomatoes, crisp cucumbers, okra & gourds' },
+    { id: 'seasonal', num: 4, label: 'Seasonal Harvest', sub: 'Rotating microgreens, dou miao, nai bai & water spinach' },
+    { id: 'bundles', num: 5, label: 'Farm Bundles', sub: 'Value multi-crop packs straight from a single partner farm' }
   ];
-  const shopCart = {}, boxCart = {};
+  const PRODUCTS = [
+    { id: 'kailan', name: 'Kai Lan', farm: 'kranji', unit: '300 g', price: 2.8, was: 3.9, category: 'leafy', stock: 14 },
+    { id: 'chyesim', name: 'Chye Sim', farm: 'punggol', unit: '300 g', price: 2.4, was: 3.2, category: 'leafy', stock: 16 },
+    { id: 'xbc', name: 'Xiao Bai Cai', farm: 'kranji', unit: '300 g', price: 2.6, was: 3.5, category: 'leafy', stock: 11 },
+    { id: 'bayam', name: 'Bayam', farm: 'kranji', unit: '300 g', price: 2.5, was: 3.4, category: 'leafy', stock: 6 },
+    { id: 'butterhead', name: 'Butterhead Lettuce', farm: 'lck', unit: '1 head', price: 3.0, was: 4.2, category: 'leafy', stock: 9 },
+    { id: 'kale', name: 'Curly Kale', farm: 'lck', unit: '200 g', price: 4.5, was: 6.2, category: 'leafy', stock: 8 },
+    { id: 'spinach', name: 'Baby Spinach', farm: 'punggol', unit: '150 g', price: 2.9, was: 3.9, category: 'leafy', stock: 12 },
+
+    { id: 'basil', name: 'Thai Basil', farm: 'tengah', unit: '50 g', price: 2.2, was: 3.5, category: 'herbs', stock: 15 },
+    { id: 'mint', name: 'Mint', farm: 'tengah', unit: '50 g', price: 2.2, was: 3.2, category: 'herbs', stock: 12 },
+    { id: 'herbs', name: 'Mixed Herbs', farm: 'neotiew', unit: '50 g', price: 3.2, was: 4.5, category: 'herbs', stock: 7 },
+    { id: 'springonion', name: 'Spring Onion', farm: 'kranji', unit: '100 g', price: 1.9, was: 2.6, category: 'herbs', stock: 10, shopOnly: true },
+
+    { id: 'tomato', name: 'Cherry Tomato', farm: 'neotiew', unit: '250 g', price: 4.2, was: 5.9, category: 'fruits', stock: 12 },
+    { id: 'cucumber', name: 'Japanese Cucumber', farm: 'neotiew', unit: '350 g', price: 3.1, was: 4.3, category: 'fruits', stock: 10, shopOnly: true },
+    { id: 'okra', name: "Lady's Finger", farm: 'kranji', unit: '250 g', price: 2.7, was: 3.6, category: 'fruits', stock: 8, shopOnly: true },
+    { id: 'bittergourd', name: 'Bitter Gourd', farm: 'lck', unit: '350 g', price: 2.9, was: 3.9, category: 'fruits', stock: 5, shopOnly: true },
+
+    { id: 'micro', name: 'Microgreens Mix', farm: 'tengah', unit: '80 g', price: 4.8, was: 6.5, category: 'seasonal', stock: 7 },
+    { id: 'naibai', name: 'Nai Bai', farm: 'lck', unit: '250 g', price: 2.7, was: 3.7, category: 'seasonal', stock: 9, shopOnly: true },
+    { id: 'doumiao', name: 'Pea Shoots (Dou Miao)', farm: 'tengah', unit: '150 g', price: 3.6, was: 4.9, category: 'seasonal', stock: 4, shopOnly: true },
+    { id: 'kangkong', name: 'Kang Kong', farm: 'punggol', unit: '300 g', price: 2.3, was: 3.1, category: 'seasonal', stock: 12, shopOnly: true },
+
+    { id: 'bundle-kranji', name: 'Kranji Stir-Fry Trio', farm: 'kranji', unit: '900 g bundle', price: 7.2, was: 10.8, category: 'bundles', stock: 5, shopOnly: true, subtitle: 'Kai Lan, Bayam & Xiao Bai Cai' },
+    { id: 'bundle-lck', name: 'LCK Salad Bowl Pack', farm: 'lck', unit: '450 g bundle', price: 6.8, was: 10.4, category: 'bundles', stock: 4, shopOnly: true, subtitle: 'Butterhead, Curly Kale & Nai Bai' },
+    { id: 'bundle-tengah', name: 'Herb Kitchen Pack', farm: 'tengah', unit: '180 g bundle', price: 8.2, was: 13.2, category: 'bundles', stock: 5, shopOnly: true, subtitle: 'Thai Basil, Mint & Microgreens' },
+    { id: 'bundle-punggol', name: 'Rooftop Greens Duo', farm: 'punggol', unit: '450 g bundle', price: 4.9, was: 7.1, category: 'bundles', stock: 6, shopOnly: true, subtitle: 'Chye Sim & Baby Spinach' },
+
+    { id: 'oyster', name: 'Oyster Mushrooms', farm: 'harvest-box', unit: '200 g', price: 4.8, boxOnly: true, imageColumn: 0, stock: 10 },
+    { id: 'eggs', name: 'Eggs', farm: 'harvest-box', unit: '6 eggs', price: 4.5, boxOnly: true, imageColumn: 1, stock: 10 },
+    { id: 'barramundi', name: 'Barramundi', farm: 'harvest-box', unit: '250 g', price: 9.8, boxOnly: true, imageColumn: 2, stock: 10 }
+  ];
+
+  const shopCartKey = `ec_shop_cart_${user.email}`;
+  const shopCart = EC.read(shopCartKey, {});
+  for (const id of Object.keys(shopCart)) {
+    const prod = PRODUCTS.find(p => p.id === id && !p.boxOnly);
+    const q = Math.floor(Number(shopCart[id]));
+    if (!prod || q <= 0 || prod.stock <= 0) delete shopCart[id];
+    else shopCart[id] = Math.min(q, prod.stock);
+  }
+  const saveShopCart = () => EC.write(shopCartKey, shopCart);
+
+  const boxCart = {};
   let boxMode = location.hash === '#harvest-box';
   let cart = boxMode ? boxCart : shopCart;
   let boxSize = 5, fillingRecipe = false;
+  let shopCategoryIdx = 0;
+  let shopFarmFilter = '';
+  let shopFulfilment = 'pickup';
+  const webglAvailable = window.EverCropFarmShop ? window.EverCropFarmShop.isWebGLSupported() : false;
+
   // Positions follow the four-column harvest-crops.webp sheet.
   const cropDetails = {
     kailan: ['greens', 0, 0], bayam: ['greens', 1, 0], xbc: ['greens', 2, 0], butterhead: ['greens', 3, 0],
     kale: ['greens', 0, 1], tomato: ['fruit', 1, 1], herbs: ['herbs', 2, 1], basil: ['herbs', 3, 1],
     mint: ['herbs', 0, 2], micro: ['greens', 1, 2], chyesim: ['greens', 2, 2], spinach: ['greens', 3, 2]
   };
+  const CUSTOM_CROP_SVGS = {
+    springonion: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f2ecdc"/><path d="M22 48c0-10 1-24 2-32M32 50V14M42 48c0-10-1-24-2-32" stroke="#4ca343" stroke-width="4" stroke-linecap="round"/><path d="M21 44c0 5 3 8 3 8s2-3 2-8M30 45c0 5 2 8 2 8s2-3 2-8M39 44c0 5 3 8 3 8s2-3 2-8" fill="#f7f4e8"/><path d="M20 35h24" stroke="#c59f67" stroke-width="3" stroke-linecap="round"/></svg>',
+    cucumber: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f2ecdc"/><rect x="12" y="25" width="38" height="12" rx="6" transform="rotate(-18 31 31)" fill="#296e33"/><rect x="16" y="34" width="36" height="11" rx="5.5" transform="rotate(10 34 39)" fill="#3b8541"/><circle cx="48" cy="24" r="3" fill="#efc844"/></svg>',
+    okra: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f2ecdc"/><path d="M18 46c8-12 16-24 28-30-3 12-10 24-22 33z" fill="#4f9540"/><path d="M26 50c9-10 17-20 25-28-2 11-9 22-20 30z" fill="#3a7d32"/></svg>',
+    bittergourd: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f2ecdc"/><ellipse cx="32" cy="33" rx="19" ry="11" transform="rotate(-20 32 33)" fill="#6cb45b"/><circle cx="24" cy="31" r="2.5" fill="#8bd177"/><circle cx="33" cy="28" r="2.5" fill="#8bd177"/><circle cx="41" cy="32" r="2.5" fill="#8bd177"/></svg>',
+    naibai: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f2ecdc"/><ellipse cx="22" cy="33" rx="9" ry="14" transform="rotate(-24 22 33)" fill="#2d7c38"/><ellipse cx="42" cy="33" rx="9" ry="14" transform="rotate(24 42 33)" fill="#2d7c38"/><ellipse cx="32" cy="27" rx="10" ry="14" fill="#449948"/><ellipse cx="32" cy="44" rx="8" ry="6" fill="#e6edd0"/></svg>',
+    doumiao: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f2ecdc"/><path d="M22 48c2-12 6-22 10-30M34 48c0-14 4-24 10-30" stroke="#7bc956" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="24" cy="28" r="5" fill="#5fb442"/><circle cx="34" cy="21" r="5" fill="#6dc44b"/><circle cx="43" cy="27" r="5" fill="#5fb442"/></svg>',
+    kangkong: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f2ecdc"/><path d="M20 50c4-14 8-22 12-34M42 50c-2-12-6-22-10-32" stroke="#58a848" stroke-width="3.2" stroke-linecap="round"/><path d="M32 14l-9 17h18z" fill="#3a8a38"/><path d="M22 25l-7 14h14z" fill="#4da146"/></svg>',
+    bundle: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f2ecdc"/><rect x="13" y="29" width="38" height="22" rx="4" fill="#b7834e"/><rect x="11" y="28" width="42" height="6" rx="2" fill="#8b5e34"/><circle cx="24" cy="23" r="8" fill="#3f8a3c"/><circle cx="38" cy="22" r="9" fill="#63ae45"/><circle cx="31" cy="25" r="5" fill="#d93a26"/><path d="M13 39h38" stroke="#1f4a2c" stroke-width="4"/></svg>'
+  };
+
   const beds = [['all', 'All produce'], ['greens', 'Leafy greens'], ['herbs', 'Herbs'], ['fruit', 'Tomatoes']];
-  let bedIndex = 0, shopBed = 0, shopSearch = '';
+  let bedIndex = 0;
   const grid = $('[data-produce]'), search = $('[data-search]');
   const basketLines = $('[data-cart-lines]');
+  const basketPanel = $('#harvest-basket');
+  const basketBackdrop = $('[data-cart-backdrop]');
+  const basketClose = $('[data-cart-close]');
   const basketHeading = $('.cart h2');
   const bedTitle = $('#harvest-bed-title');
-  const basketPreview = $('[data-basket-preview]'), miniBasket = $('[data-cart-bar]');
+  const basketPreview = $('[data-basket-preview]'), miniBasket = $('[data-cart-bar]'), miniBasketJump = $('[data-cart-jump]');
   const emptyBasket = $('[data-empty-basket]');
   const fulfilment = $('[data-box-fulfilment]'), recipeButton = $('[data-box-recipe]');
   const recipeStatus = $('[data-box-recipe-status]'), suggestionButton = $('[data-box-suggestion]');
+  const farmFilterBar = $('[data-farm-filter-bar]'), farmFilterLabel = $('[data-farm-filter-label]');
+  const farmStage = $('[data-farm-stage]'), boxStand = $('[data-harvest-stand]') || $('.harvest-stand');
+  const stageTitle = $('[data-stage-title]'), stageSub = $('[data-stage-sub]');
+  const stageLive = $('[data-stage-live]'), stageEmpty = $('[data-stage-empty]');
+  const farmLoading = $('[data-farm-loading]');
+
+  let farmScene = null, farmSceneFailed = false, farmSceneInitPromise = null;
+
   const itemCount = basket => Object.values(basket).reduce((total, qty) => total + qty, 0);
-  const available = p => boxMode || !p.boxOnly;
-  const productSource = p => p.boxOnly ? 'Harvest Box demo selection' : farmName(p.farm);
-  const quantity = (p, full) => `<div class="qty" role="group" aria-label="${p.name} quantity"><button type="button" data-dec="${p.id}" aria-label="Remove one ${p.name}">−</button><span>${cart[p.id]}</span><button type="button" data-inc="${p.id}" aria-label="Add one ${p.name}" ${full ? 'disabled' : ''}>+</button></div>`;
+  const available = p => boxMode ? !p.shopOnly : !p.boxOnly;
+  const productSource = p => p.boxOnly ? 'Harvest Box selection' : farmName(p.farm);
+  const quantity = (p, maxReached) => `<div class="qty" role="group" aria-label="${esc(p.name)} quantity"><button type="button" data-dec="${p.id}" aria-label="Remove one ${esc(p.name)}">−</button><span>${cart[p.id]}</span><button type="button" data-inc="${p.id}" aria-label="Add one ${esc(p.name)}" ${maxReached ? 'disabled' : ''}>+</button></div>`;
   const cropArt = p => {
     if (p.boxOnly) return `<span class="crop-art box-extra-art" style="background-position:${p.imageColumn * 50}% 0"></span>`;
-    const [, column, row] = cropDetails[p.id];
-    return `<span class="crop-art" style="background-position:${column * 100 / 3}% ${row * 50}%"></span>`;
+    if (cropDetails[p.id]) {
+      const [, column, row] = cropDetails[p.id];
+      return `<span class="crop-art" style="background-position:${column * 100 / 3}% ${row * 50}%"></span>`;
+    }
+    const key = p.category === 'bundles' ? 'bundle' : p.id;
+    return `<span class="crop-art custom-crop-art">${CUSTOM_CROP_SVGS[key] || CUSTOM_CROP_SVGS.bundle}</span>`;
   };
   const recipeOrder = ['kailan', 'oyster', 'eggs', 'barramundi', 'basil', 'tomato', 'xbc', 'spinach'];
   let lastRecommendationKey, recommendedProduct;
@@ -726,61 +791,223 @@ function shopper(user) {
     }
     return recommendedProduct || pairing();
   }
-  function renderShop() {
-    const [bed, title] = beds[bedIndex];
-    if (bedTitle.textContent !== title) bedTitle.textContent = title;
-    const query = search.value.trim().toLowerCase();
-    const list = PRODUCTS.filter(p => available(p) && (bed === 'all' || cropDetails[p.id]?.[0] === bed)
-      && (p.name.toLowerCase().includes(query) || productSource(p).toLowerCase().includes(query)));
-    const full = boxMode && itemCount(cart) >= boxSize;
-    $('[data-empty]').hidden = list.length > 0;
-    grid.innerHTML = list.map(p => {
-      const q = cart[p.id] || 0;
-      return `<article class="produce harvest-crop${q ? ' is-picked' : ''}">
-        <button type="button" class="crop-pick" data-pick="${p.id}" aria-label="Pick ${p.name}, ${p.unit}, ${money(p.price)}" ${full ? 'aria-disabled="true"' : ''}>
-          <span class="crop-plot" aria-hidden="true">${cropArt(p)}<span class="crop-plus">+</span></span>
-          <span class="crop-ticket">
-            <span class="crop-caption"><b>${p.name}</b><span>${productSource(p)} · ${p.unit}</span></span>
-            <span class="price-row"><strong>${money(p.price)}</strong>${p.was ? `<s>${money(p.was)}</s>` : ''}</span>
-          </span>
-        </button>
-      </article>`;
-    }).join('');
+
+  function getFilteredShopList() {
+    if (boxMode) {
+      const query = search ? search.value.trim().toLowerCase() : '';
+      const [bed] = beds[bedIndex];
+      return PRODUCTS.filter(p => available(p) && (bed === 'all' || cropDetails[p.id]?.[0] === bed)
+        && (p.name.toLowerCase().includes(query) || productSource(p).toLowerCase().includes(query)));
+    }
+    if (shopFarmFilter) {
+      return PRODUCTS.filter(p => available(p) && p.farm === shopFarmFilter);
+    }
+    const cat = CATEGORIES[shopCategoryIdx];
+    return PRODUCTS.filter(p => available(p) && p.category === cat.id);
   }
+
+  function renderFarmFilterBar() {
+    if (!farmFilterBar) return;
+    farmFilterBar.hidden = boxMode || !shopFarmFilter;
+    if (!boxMode && shopFarmFilter && farmFilterLabel) {
+      farmFilterLabel.textContent = `Showing produce from ${farmName(shopFarmFilter)}`;
+    }
+  }
+
+  function showStageError(msg) {
+    farmSceneFailed = true;
+    if (farmLoading) farmLoading.hidden = true;
+    if (stageEmpty) {
+      const p = stageEmpty.querySelector('[data-stage-empty-text]');
+      const b = stageEmpty.querySelector('[data-stage-clear]');
+      if (p) p.textContent = msg;
+      if (b) b.hidden = true;
+      stageEmpty.hidden = false;
+    }
+  }
+
+  async function ensureFarmScene(direction = 0) {
+    if (boxMode || farmSceneFailed) return;
+    if (document.body.hidden) {
+      requestAnimationFrame(() => ensureFarmScene(direction));
+      return;
+    }
+    if ($('[data-view="shop"]').hidden) return;
+    if (!webglAvailable || !window.EverCropFarmShop) {
+      showStageError('Interactive 3D farm view requires WebGL support in your browser.');
+      return;
+    }
+    if (!farmScene && !farmSceneInitPromise) {
+      farmLoading.hidden = false;
+      farmScene = window.EverCropFarmShop.createScene({
+        canvas: $('[data-farm-canvas]'),
+        viewportEl: $('[data-farm-viewport]'),
+        tagsContainer: $('[data-crate-tags]'),
+        inspectorEl: $('[data-farm-inspector]'),
+        onPick: (id, source) => {
+          if (source === 'decrement') {
+            adjustCartItem(id, -1, false);
+            return false;
+          }
+          return adjustCartItem(id, 1, false);
+        },
+        onFallbackNeeded: msg => showStageError(msg)
+      });
+      farmSceneInitPromise = farmScene.init().then(() => {
+        farmLoading.hidden = true;
+        syncFarmScene(0);
+      }).catch(() => {
+        farmScene = null;
+        showStageError('Unable to initialise the 3D farm stand on this device.');
+      });
+    } else if (farmSceneInitPromise) {
+      await farmSceneInitPromise;
+      syncFarmScene(direction);
+    }
+  }
+
+  function syncFarmScene(direction = 0) {
+    if (!farmScene || boxMode) return;
+    const list = getFilteredShopList();
+    const cat = CATEGORIES[shopCategoryIdx];
+    const title = shopFarmFilter ? farmName(shopFarmFilter) : cat.label;
+    const sub = shopFarmFilter ? `${list.length} fresh item${list.length === 1 ? '' : 's'} harvested this week` : cat.sub;
+    stageTitle.textContent = title;
+    stageSub.textContent = sub;
+    if (stageEmpty) {
+      const p = stageEmpty.querySelector('[data-stage-empty-text]');
+      const b = stageEmpty.querySelector('[data-stage-clear]');
+      if (p) p.textContent = 'No produce is currently available in this section.';
+      if (b) b.hidden = !shopFarmFilter;
+      stageEmpty.hidden = list.length > 0;
+    }
+    farmScene.setViewData({
+      products: list,
+      allProducts: PRODUCTS.filter(p => !p.boxOnly),
+      cart: shopCart,
+      getFarmName: farmName,
+      categoryTitle: title,
+      categorySub: shopFarmFilter ? 'Partner Farm Harvest' : 'Fresh From Local SG Farms',
+      direction
+    });
+  }
+
+  function adjustCartItem(id, delta, triggerDomFly) {
+    const prod = PRODUCTS.find(p => p.id === id);
+    if (!prod) return false;
+    if (boxMode) {
+      if (delta > 0 && itemCount(cart) >= boxSize) return false;
+      cart[id] = Math.max(0, (cart[id] || 0) + delta);
+      if (!cart[id]) delete cart[id];
+      renderShop();
+      renderCart();
+      if (triggerDomFly && delta > 0) flyToBasket(grid.querySelector(`[data-pick="${id}"] .crop-art`));
+      return true;
+    }
+    const current = cart[id] || 0;
+    const next = current + delta;
+    if (delta > 0 && next > prod.stock) {
+      toast(prod.stock <= 0 ? `${prod.name} is currently sold out` : `Only ${prod.stock} packs available from farm today`);
+      if (stageLive) stageLive.textContent = `Maximum available stock of ${prod.stock} reached for ${prod.name}.`;
+      return false;
+    }
+    cart[id] = Math.max(0, next);
+    if (!cart[id]) delete cart[id];
+    saveShopCart();
+    renderShop(false);
+    renderCart();
+    farmScene?.updateCartState(shopCart, PRODUCTS.filter(p => !p.boxOnly));
+    if (delta > 0 && stageLive) {
+      stageLive.textContent = `Added ${prod.name} to Harvest Basket. Total ${itemCount(shopCart)} items.`;
+    }
+    return true;
+  }
+
+  function renderShop(sync3D = true, direction = 0) {
+    renderFarmFilterBar();
+    const list = getFilteredShopList();
+
+    if (boxMode) {
+      const [, title] = beds[bedIndex];
+      if (bedTitle.textContent !== title) bedTitle.textContent = title;
+      const full = itemCount(cart) >= boxSize;
+      $('[data-empty]').hidden = list.length > 0;
+      grid.innerHTML = list.map(p => {
+        const q = cart[p.id] || 0;
+        return `<article class="produce harvest-crop${q ? ' is-picked' : ''}">
+          <button type="button" class="crop-pick" data-pick="${p.id}" aria-label="Pick ${esc(p.name)}, ${esc(p.unit)}, ${money(p.price)}" ${full ? 'aria-disabled="true"' : ''}>
+            <span class="crop-plot" aria-hidden="true">${cropArt(p)}<span class="crop-plus">+</span></span>
+            <span class="crop-ticket">
+              <span class="crop-caption"><b>${esc(p.name)}</b><span>${esc(productSource(p))} · ${esc(p.unit)}</span></span>
+              <span class="price-row"><strong>${money(p.price)}</strong>${p.was ? `<s>${money(p.was)}</s>` : ''}</span>
+            </span>
+          </button>
+        </article>`;
+      }).join('');
+      return;
+    }
+
+    if (sync3D) {
+      if (!farmScene) ensureFarmScene(direction);
+      else syncFarmScene(direction);
+    }
+  }
+
   function renderCart() {
     const lines = PRODUCTS.filter(p => cart[p.id]);
     const count = itemCount(cart);
     const full = boxMode && count === boxSize;
-    const total = lines.reduce((n, p) => n + cart[p.id] * p.price, 0);
+    const subtotal = lines.reduce((n, p) => n + cart[p.id] * p.price, 0);
+    const farms = new Set(lines.map(p => p.farm)).size;
+    const fee = !boxMode && shopFulfilment === 'delivery' && farms > 0 ? farms * 4 : 0;
+    const total = subtotal + fee;
     const saved = lines.reduce((n, p) => n + cart[p.id] * ((p.was ?? p.price) - p.price), 0);
+
     $('[data-cart-count]').textContent = boxMode ? `${count}/${boxSize} items` : `${count} item${count === 1 ? '' : 's'}`;
     basketLines.innerHTML = lines.length
-      ? lines.map(p => `<div class="basket-item"><div class="cart-line"><div>${p.name}<span>${productSource(p)}</span></div><b>${money(cart[p.id] * p.price)}</b></div>${quantity(p, full)}</div>`).join('')
-      : '<p class="cart-empty">Your basket is empty. Pick a crop to get started.</p>';
+      ? lines.map(p => {
+        const maxed = boxMode ? full : cart[p.id] >= p.stock;
+        const unitLabel = boxMode ? productSource(p) : `${productSource(p)} · ${money(p.price)} / ${p.unit}`;
+        if (boxMode) {
+          return `<div class="basket-item"><div class="cart-line"><div>${esc(p.name)}<span>${esc(unitLabel)}</span></div><b>${money(cart[p.id] * p.price)}</b></div>${quantity(p, maxed)}</div>`;
+        }
+        return `<div class="basket-item basket-row">
+          <span class="cart-thumb" aria-hidden="true">${cropArt(p)}</span>
+          <div class="cart-meta"><b>${esc(p.name)}</b><span>${esc(unitLabel)}</span></div>
+          ${quantity(p, maxed)}
+          <b class="cart-price">${money(cart[p.id] * p.price)}</b>
+        </div>`;
+      }).join('')
+      : `<p class="cart-empty">${boxMode ? 'Your basket is empty. Pick a crop to get started.' : 'Your harvest basket is empty. Tap any vegetable crate on the stand to drop it in.'}</p>`;
+
+    if (!boxMode) {
+      $('[data-cart-subtotal]').textContent = money(subtotal);
+      $('[data-cart-fee]').textContent = fee ? `${money(fee)} (${farms} farm${farms > 1 ? 's' : ''})` : '$0.00 (Free pickup)';
+    }
     $('[data-cart-total]').textContent = money(total);
     $('[data-cart-saved]').textContent = money(saved);
-    const farms = new Set(lines.map(p => p.farm)).size;
-    $('[data-cart-note]').textContent = boxMode ? 'Demo only. No money is transferred. Completed boxes earn +30 water.'
-      : farms > 1 ? `Goes to ${farms} farms as separate orders · +${farms * 30} water` : 'Pay by PayNow once the farm confirms · +30 water';
+    $('[data-cart-note]').textContent = boxMode ? 'Completed boxes earn +30 water toward your tree.'
+      : farms > 1 ? `Goes to ${farms} farms as separate orders · +${farms * 30} water`
+        : 'No minimum order · Pay by PayNow once the farm confirms · +30 water';
     $('[data-checkout]').disabled = boxMode ? !full || !fulfilment.value : !lines.length;
     emptyBasket.hidden = !lines.length;
-    miniBasket.hidden = !lines.length;
-    const previewLimit = boxMode ? boxSize : 5;
-    const preview = lines.flatMap(p => Array(Math.min(cart[p.id], previewLimit)).fill(p)).slice(0, previewLimit);
-    basketPreview.innerHTML = preview.map(cropArt).join('');
+    miniBasket.hidden = false;
     $('[data-cart-bar-text]').textContent = boxMode ? `${count}/${boxSize} · ${money(total)}` : `${count} item${count === 1 ? '' : 's'} · ${money(total)}`;
     if (!boxMode) return;
+    const preview = lines.flatMap(p => Array(Math.min(cart[p.id], boxSize)).fill(p)).slice(0, boxSize);
+    basketPreview.innerHTML = preview.map(cropArt).join('');
     const progress = $('[data-box-progress]');
     progress.max = boxSize;
     progress.value = count;
     const remaining = boxSize - count;
     const suggestion = remaining === 1 ? finalPick() : null;
-    $('[data-box-progress-note]').textContent = full ? 'Box complete. Free HDB group-buy drop-off in this demo.'
+    $('[data-box-progress-note]').textContent = full ? 'Box complete. Free HDB group-buy drop-off unlocked.'
       : `Add ${remaining} more ${remaining === 1 ? 'item' : 'items'} to unlock free HDB group-buy drop-off.`;
     showSuggestion(suggestion);
     fulfilment.disabled = !full;
     recipeButton.disabled = full || fillingRecipe;
   }
+
   function flyToBasket(art) {
     if (!art || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const from = art.getBoundingClientRect();
@@ -792,7 +1019,7 @@ function shopper(user) {
     const startX = from.left + from.width / 2 - 32, startY = from.top + from.height / 2 - 32;
     const x = target.left + target.width / 2 - 32 - startX;
     const y = target.top + target.height / 2 - 32 - startY;
-    const flying = art.cloneNode();
+    const flying = art.cloneNode(true);
     flying.classList.add('flying-crop');
     flying.setAttribute('aria-hidden', 'true');
     Object.assign(flying.style, { left: `${startX}px`, top: `${startY}px` });
@@ -804,39 +1031,104 @@ function shopper(user) {
     ], { duration: 520, easing: 'ease-in-out' });
     motion.finished.then(() => flying.remove(), () => flying.remove());
   }
-  $('[data-cart-jump]').addEventListener('click', () => basketHeading.focus());
+
+  const isMobileDrawerMode = () => matchMedia('(max-width: 1120px)').matches;
+  function setBasketDrawer(open) {
+    if (!isMobileDrawerMode()) open = false;
+    basketPanel.classList.toggle('is-open', open);
+    basketBackdrop.hidden = !open;
+    if (miniBasketJump) miniBasketJump.setAttribute('aria-expanded', open);
+    if (open) basketHeading.focus({ preventScroll: true });
+  }
+  miniBasketJump.addEventListener('click', () => {
+    if (isMobileDrawerMode()) setBasketDrawer(!basketPanel.classList.contains('is-open'));
+    else basketHeading.focus();
+  });
+  basketClose?.addEventListener('click', () => { setBasketDrawer(false); miniBasketJump?.focus(); });
+  basketBackdrop?.addEventListener('click', () => setBasketDrawer(false));
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && basketPanel.classList.contains('is-open')) {
+      setBasketDrawer(false);
+      miniBasketJump?.focus();
+    }
+  });
+  addEventListener('resize', () => { if (!isMobileDrawerMode()) setBasketDrawer(false); });
+
   emptyBasket.addEventListener('click', () => {
     Object.keys(cart).forEach(id => delete cart[id]);
-    renderShop();
+    if (!boxMode) {
+      saveShopCart();
+      farmScene?.updateCartState(shopCart, PRODUCTS.filter(p => !p.boxOnly));
+      toast('Harvest basket cleared');
+    }
+    renderShop(false);
     renderCart();
     basketHeading.focus({ preventScroll: true });
   });
+
   $('.shop-layout').addEventListener('click', e => {
+    const rm = e.target.closest('[data-remove-line]');
+    if (rm) {
+      const id = rm.dataset.removeLine;
+      const delta = -(cart[id] || 0);
+      if (delta) adjustCartItem(id, delta, false);
+      return;
+    }
     const button = e.target.closest('[data-pick], [data-inc], [data-dec]');
     if (!button) return;
     const { pick, inc, dec } = button.dataset;
     const id = pick || inc || dec;
-    if (!dec && boxMode && itemCount(cart) >= boxSize) return;
     const inBasket = basketLines.contains(button);
     const restoreFocus = document.activeElement === button;
-    cart[id] = Math.max(0, (cart[id] || 0) + (dec ? -1 : 1));
-    if (!cart[id]) delete cart[id];
-    renderShop();
-    renderCart();
+    adjustCartItem(id, dec ? -1 : 1, !inBasket && !dec);
     const area = inBasket ? basketLines : grid;
     const action = pick ? 'pick' : dec ? 'dec' : 'inc';
     const updated = area.querySelector(`[data-${action}="${id}"]`);
     if (restoreFocus) (updated || (inBasket ? basketHeading : grid.querySelector(`[data-pick="${id}"]`)))?.focus({ preventScroll: true });
     if (restoreFocus && button === suggestionButton) basketHeading.focus({ preventScroll: true });
-    if (!inBasket && !dec) flyToBasket(grid.querySelector(`[data-pick="${id}"] .crop-art`));
   });
+
+  function stepCategory(step) {
+    if (boxMode) {
+      bedIndex = (bedIndex + step + beds.length) % beds.length;
+      renderShop();
+      return;
+    }
+    shopFarmFilter = '';
+    shopCategoryIdx = (shopCategoryIdx + step + CATEGORIES.length) % CATEGORIES.length;
+    renderShop(true, step);
+    if (stageLive) stageLive.textContent = `Viewing ${CATEGORIES[shopCategoryIdx].label}`;
+  }
+
   $('.harvest-stand-head').addEventListener('click', e => {
     const arrow = e.target.closest('[data-bed-step]');
-    if (!arrow) return;
-    bedIndex = (bedIndex + Number(arrow.dataset.bedStep) + beds.length) % beds.length;
-    renderShop();
+    if (arrow) stepCategory(Number(arrow.dataset.bedStep));
   });
-  search.addEventListener('input', renderShop);
+  document.querySelectorAll('[data-cat-step]').forEach(btn => btn.addEventListener('click', () => {
+    stepCategory(Number(btn.dataset.catStep));
+  }));
+  farmStage?.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    if (e.target.closest('input, textarea, select')) return;
+    e.preventDefault();
+    stepCategory(e.key === 'ArrowRight' ? 1 : -1);
+  });
+
+  $('[data-farm-filter-clear]')?.addEventListener('click', () => {
+    shopFarmFilter = '';
+    renderShop(true, 0);
+  });
+  stageEmpty?.querySelector('[data-stage-clear]')?.addEventListener('click', () => {
+    shopFarmFilter = '';
+    renderShop(true, 0);
+  });
+  search?.addEventListener('input', () => renderShop());
+
+  document.querySelectorAll('[name="shop-fulfilment"]').forEach(radio => radio.addEventListener('change', () => {
+    shopFulfilment = radio.value;
+    renderCart();
+  }));
+
   document.querySelectorAll('[name="box-size"]').forEach(radio => radio.addEventListener('change', () => {
     const size = Number(radio.value);
     if (itemCount(boxCart) > size) {
@@ -875,29 +1167,42 @@ function shopper(user) {
   function renderShopRoute() {
     $('[data-view="shop"]').dataset.shopMode = boxMode ? 'box' : 'shop';
     document.querySelectorAll('[data-box-only]').forEach(el => el.hidden = !boxMode);
+    document.querySelectorAll('[data-shop-only]').forEach(el => el.hidden = boxMode);
     $('[data-shop-title]').textContent = boxMode ? 'Build a Harvest Box' : 'Shop farms';
     $('[data-shop-intro]').textContent = boxMode ? 'Pick a box size, fill it with fresh harvests, and choose how to receive it.'
       : 'Farm prices, harvested this week. Every order earns +30 water.';
     $('[data-basket-title]').textContent = boxMode ? 'Your harvest box' : 'Harvest basket';
-    $('[data-checkout-label]').textContent = boxMode ? 'Simulate PayNow payment' : 'Place order';
+    $('[data-checkout-label]').textContent = boxMode ? 'Place order via PayNow' : 'Place order';
+    if (boxMode) {
+      farmStage.hidden = true;
+      farmScene?.setVisible(false);
+    } else {
+      farmStage.hidden = false;
+      ensureFarmScene(0);
+      farmScene?.setVisible(true);
+    }
     renderShop();
     renderCart();
   }
   addEventListener('hashchange', () => {
+    const isShopView = !$('[data-view="shop"]').hidden;
     const nextMode = location.hash === '#harvest-box';
-    if (nextMode === boxMode) return;
-    if (nextMode) {
-      shopBed = bedIndex;
-      shopSearch = search.value;
-      bedIndex = 0;
-      search.value = '';
-    } else {
-      bedIndex = shopBed;
-      search.value = shopSearch;
+    if (nextMode !== boxMode) {
+      if (nextMode) {
+        bedIndex = 0;
+        if (search) search.value = '';
+      }
+      boxMode = nextMode;
+      cart = boxMode ? boxCart : shopCart;
+      setBasketDrawer(false);
+      renderShopRoute();
+    } else if (!boxMode && isShopView) {
+      ensureFarmScene(0);
+      farmScene?.setVisible(true);
+    } else if (!isShopView) {
+      farmScene?.setVisible(false);
     }
-    boxMode = nextMode;
-    cart = boxMode ? boxCart : shopCart;
-    renderShopRoute();
+    if (!isShopView) setBasketDrawer(false);
   });
 
   /* ---------- My orders ---------- */
@@ -906,20 +1211,31 @@ function shopper(user) {
     { id: '#1042', date: '21 Nov', farm: 'kranji', status: 'Delivered', items: [{ name: 'Kai Lan', qty: 2, price: 2.8, was: 3.9 }, { name: 'Bayam', qty: 1, price: 2.5, was: 3.4 }] },
     { id: '#0987', date: '14 Nov', farm: 'neotiew', status: 'Delivered', items: [{ name: 'Cherry Tomato', qty: 3, price: 4.2, was: 5.9 }] }
   ];
-  const sum = (o, k) => o.items.reduce((n, i) => n + i.qty * (k === 'saved' ? i.was - i.price : i.price), 0);
+  const sum = (o, k) => o.items.reduce((n, i) => n + i.qty * (k === 'saved' ? i.was - i.price : i.price), 0) + (k === 'saved' ? 0 : (o.fee || 0));
   const STATUS = { Confirmed: 'wait', 'On the way': 'go', Delivered: 'ok' };
   function renderOrders() {
     $('[data-o-count]').textContent = orders.length;
     $('[data-o-spent]').textContent = money(orders.reduce((n, o) => n + sum(o), 0));
     document.querySelectorAll('[data-saved]').forEach(el => el.textContent = money(orders.reduce((n, o) => n + sum(o, 'saved'), 0)));
     $('[data-my-orders]').innerHTML = orders.map(o => `<tr>
-      <td>${o.id}</td><td>${o.date}</td><td>${o.fulfilment ? `Harvest Box<br><small>${esc(o.fulfilment)} · Demo PayNow</small>` : farmName(o.farm)}</td>
-      <td class="wrap">${o.items.map(i => `${i.name} × ${i.qty}`).join(', ')}</td>
+      <td>${o.id}</td><td>${o.date}</td><td>${o.fulfilment ? `Harvest Box<br><small>${esc(o.fulfilment)} · PayNow</small>` : `${farmName(o.farm)}${o.delivery ? `<br><small>${esc(o.delivery)}</small>` : ''}`}</td>
+      <td class="wrap">${o.items.map(i => `${esc(i.name)} × ${i.qty}`).join(', ')}</td>
       <td>${money(sum(o))}</td><td><span class="badge ${STATUS[o.status]}">${o.status}</span></td></tr>`).join('');
   }
 
   $('[data-checkout]').addEventListener('click', () => {
     if (boxMode && (itemCount(cart) !== boxSize || !fulfilment.value)) return;
+    if (!boxMode) {
+      for (const p of PRODUCTS) {
+        if (cart[p.id] && cart[p.id] > p.stock) {
+          cart[p.id] = p.stock;
+          saveShopCart();
+          renderShop();
+          renderCart();
+          return toast(`Adjusted ${p.name} to available farm stock (${p.stock}).`);
+        }
+      }
+    }
     const byFarm = {};
     PRODUCTS.filter(p => cart[p.id]).forEach(p => (byFarm[boxMode ? 'harvest-box' : p.farm] ||= [])
       .push({ name: p.name, qty: cart[p.id], price: p.price, was: p.was ?? p.price }));
@@ -927,16 +1243,24 @@ function shopper(user) {
     if (!farms.length) return;
     const date = new Date().toLocaleDateString('en-SG', { day: 'numeric', month: 'short' });
     let next = Math.max(0, ...orders.map(o => +o.id.slice(1))) + 1;
+    const perFarmFee = !boxMode && shopFulfilment === 'delivery' ? 4 : 0;
+    const deliveryNote = !boxMode ? (shopFulfilment === 'delivery' ? 'Delivery ($4.00)' : 'Farm Pickup') : '';
     farms.forEach(f => orders.unshift({
       id: '#' + next++, date, farm: f, status: 'Confirmed', items: byFarm[f],
-      ...(boxMode && { fulfilment: fulfilment.value, payment: 'demo-paynow' })
+      ...(perFarmFee > 0 && { fee: perFarmFee }),
+      ...(!boxMode && { delivery: deliveryNote }),
+      ...(boxMode && { fulfilment: fulfilment.value, payment: 'paynow' })
     }));
     EC.write(ordersKey, orders);
     Object.keys(cart).forEach(k => delete cart[k]);
-    if (boxMode) {
+    if (!boxMode) {
+      saveShopCart();
+      farmScene?.updateCartState(shopCart, PRODUCTS.filter(p => !p.boxOnly));
+    } else {
       fulfilment.value = '';
       recipeStatus.textContent = '';
     }
+    setBasketDrawer(false);
     renderShop(); renderCart(); renderOrders();
     addWater(30 * farms.length, `Order placed · +${30 * farms.length} water`);
     location.hash = '#orders';
@@ -948,9 +1272,8 @@ function shopper(user) {
   const syncShopBtn = () => { shopFarmBtn.textContent = `Shop ${farmName(activeFarm())}`; };
   document.querySelectorAll('.pin, .farm-item').forEach(el => el.addEventListener('click', syncShopBtn));
   shopFarmBtn.addEventListener('click', () => {
-    bedIndex = 0;
-    search.value = farmName(activeFarm());
-    renderShop();
+    shopFarmFilter = activeFarm();
+    renderShop(true, 0);
     location.hash = '#shop';
   });
 
@@ -1004,5 +1327,5 @@ function shopper(user) {
     })
   });
 
-  renderTree(); renderShopRoute(); renderOrders(); syncShopBtn(); show();
+  show(); renderTree(); renderShopRoute(); renderOrders(); syncShopBtn();
 }
