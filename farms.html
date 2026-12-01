@@ -61,11 +61,15 @@
           <span class="eyebrow">Plans</span>
           <h2 class="h-lg">Start small. <em class="serif">Grow when ready.</em></h2>
         </div>
+        <div class="billing-toggle" role="group" aria-label="Billing period">
+          <label><input type="radio" name="farm-billing" value="monthly" checked><span>Monthly</span></label>
+          <label><input type="radio" name="farm-billing" value="annual"><span>Annually</span></label>
+        </div>
         <div class="pricing">
           <article class="card plan featured reveal">
             <div><span class="badge ok">3-month starter</span></div>
             <div><h3 class="h-md">Starter</h3><p class="muted" style="margin-top:6px">Try EverCrop on your farm.</p></div>
-            <div class="price">S$29<small> / month</small></div>
+            <div><div class="price">S$29<small> / month</small></div><p class="plan-billing">Monthly for the first 3 months</p></div>
             <ul class="ticks">
               <li>AI WhatsApp chatbot</li>
               <li>Up to 300 orders a month</li>
@@ -77,9 +81,22 @@
             <a href="register.html?role=farm&plan=starter" class="btn btn-primary btn-block">Start 3-month plan</a>
           </article>
           <article class="card plan reveal">
+            <div><span class="badge ok">For regular sales</span></div>
+            <div><h3 class="h-md">Standard</h3><p class="muted" style="margin-top:6px">For farms taking more orders.</p></div>
+            <div class="plan-monthly"><div class="price">S$44<small> / month</small></div><p class="plan-billing">Billed monthly</p></div>
+            <div class="plan-annual"><div class="price">S$39<small> / month</small></div><p class="plan-billing">S$468 billed annually</p></div>
+            <ul class="ticks">
+              <li>Everything in Starter</li>
+              <li>Up to 750 orders a month</li>
+              <li>Broadcast harvest alerts</li>
+            </ul>
+            <a href="register.html?role=farm&amp;plan=standard" class="btn btn-ghost btn-block">Choose Standard</a>
+          </article>
+          <article class="card plan reveal">
             <div><span class="badge go">Full access</span></div>
             <div><h3 class="h-md">Growth</h3><p class="muted" style="margin-top:6px">For farms selling every week.</p></div>
-            <div class="price">S$59<small> / month</small></div>
+            <div class="plan-monthly"><div class="price">S$59<small> / month</small></div><p class="plan-billing">Billed monthly</p></div>
+            <div class="plan-annual"><div class="price">S$49<small> / month</small></div><p class="plan-billing">S$588 billed annually</p></div>
             <ul class="ticks">
               <li>Everything in Starter</li>
               <li>Unlimited orders</li>
