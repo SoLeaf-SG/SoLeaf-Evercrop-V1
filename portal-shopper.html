@@ -6,63 +6,180 @@
   <title>My EverCrop</title>
   <link rel="preload" as="image" href="assets/harvest-crops.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-portal="shopper" hidden>
+  <a class="app-skip" href="#main-content">Skip to content</a>
   <div class="portal">
-    <aside class="side">
-      <a href="index.html" class="logo"><span class="logo-mark"><i data-i="sprout"></i></span>EverCrop</a>
+    <div class="shop-drawer-backdrop" data-drawer-backdrop hidden></div>
+    <aside class="side shop-drawer" id="shop-drawer" aria-label="Customer navigation" inert>
+      <div class="shop-drawer-head">
+        <a href="index.html" class="logo"><span class="logo-mark"><i data-i="sprout"></i></span>EverCrop</a>
+        <button type="button" class="dialog-close" data-drawer-close aria-label="Close menu"><i data-i="close"></i></button>
+      </div>
       <nav aria-label="Portal">
-        <a href="#tree"><i data-i="tree"></i>My tree</a>
+        <p class="nav-group">Market</p>
+        <a href="#home"><i data-i="home"></i>Home</a>
         <a href="#shop"><i data-i="cart"></i>Shop farms</a>
-        <a href="#harvest-box"><i data-i="gift"></i>Harvest Box</a>
-        <a href="#orders"><i data-i="box"></i>My orders</a>
-        <a href="#map"><i data-i="pin"></i>Farm map</a>
-        <a href="#settings"><i data-i="settings"></i>Settings</a>
+        <a href="#harvest-box" data-short="Box"><i data-i="gift"></i>Harvest Box</a>
+        <a href="#map" data-short="Map"><i data-i="pin"></i>Farm map</a>
+        <p class="nav-group">Rewards &amp; account</p>
+        <a href="#tree" data-short="Tree"><i data-i="tree"></i>My tree</a>
+        <a href="#orders" data-short="Orders"><i data-i="box"></i>My orders</a>
+        <a href="#settings" data-no-tabbar><i data-i="settings"></i>Settings</a>
       </nav>
       <div class="side-card">
-        <div><b>💧 <span data-water>0</span> water</b><span>Invite a friend for +50</span></div>
-        <button class="btn btn-primary btn-sm btn-block" data-invite>Copy invite link</button>
+        <div class="side-card-head"><b><span data-water>0</span> water</b><span>+50 when a friend orders</span></div>
+        <button class="btn btn-primary btn-xs btn-block" data-invite>Copy invite link</button>
       </div>
       <div data-user-menu></div>
     </aside>
 
     <div>
-      <div class="mobile-top">
-        <a href="index.html" class="logo"><span class="logo-mark"><i data-i="sprout"></i></span>EverCrop</a>
-        <div data-user-menu></div>
-      </div>
+      <header class="shop-topbar">
+        <div class="shop-top-inner">
+          <div class="shop-top-left">
+            <button type="button" class="shop-menu-btn" data-drawer-toggle aria-controls="shop-drawer" aria-expanded="false" aria-label="Open navigation menu">
+              <i data-i="menu"></i>
+            </button>
+            <a href="index.html" class="logo"><span class="logo-mark"><i data-i="sprout"></i></span>EverCrop</a>
+          </div>
+          <div class="shop-top-actions">
+            <a href="#tree" class="shop-water-pill" title="View reward tree progress">
+              <i data-i="drop"></i><strong data-water>0</strong><span>water</span>
+            </a>
+            <button type="button" class="shop-basket-pill" data-nav-basket aria-label="Open Harvest Basket">
+              <i data-i="cart"></i><span data-nav-basket-count>0</span>
+            </button>
+            <a href="#settings" class="shop-icon-btn" data-nav-settings aria-label="Settings" title="Settings">
+              <i data-i="settings"></i>
+            </a>
+            <div data-user-menu></div>
+          </div>
+        </div>
+      </header>
 
-      <main class="main">
+      <main class="main" id="main-content" tabindex="-1">
+        <!-- Home -->
+        <section class="view" data-view="home" hidden>
+          <div class="shop-hero-banner">
+            <div class="shop-hero-media" aria-hidden="true">
+              <img src="assets/fresh-harvest-basket.webp" alt="">
+            </div>
+            <div class="shop-hero-content">
+              <span class="eyebrow-pill"><i data-i="sprout"></i> EverCrop Market</span>
+              <h1>Fresh from <span class="accent-green">Singapore farms.</span></h1>
+              <p class="lead">Welcome back, <span data-user-first></span>. Pick crops from the 3D Farm Stall or bundle a Harvest Box at farm-gate prices.</p>
+              <div class="hero-actions">
+                <a href="#shop" class="btn btn-accent">Browse 3D Farm Stall <i data-i="arrow"></i></a>
+                <a href="#harvest-box" class="btn shop-hero-ghost">Build Harvest Box</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats">
+            <a href="#tree" class="card stat shop-stat-link">
+              <div class="shop-stat-top"><span>Tree water</span><em class="shop-stage-pill" data-home-stage>Seed</em></div>
+              <strong><span data-water>0</span> <small class="shop-stat-sub">/ 700</small></strong>
+              <em>Every order adds +30 water</em>
+            </a>
+            <a href="#orders" class="card stat shop-stat-link highlight">
+              <span>Farm-direct savings</span>
+              <strong data-saved>S$0.00</strong>
+              <em>Vs retail reference</em>
+            </a>
+            <a href="#orders" class="card stat shop-stat-link">
+              <span>Orders placed</span>
+              <strong data-o-count>0</strong>
+              <em>Paid directly to growers</em>
+            </a>
+            <a href="#tree" class="card stat shop-stat-link">
+              <span>Free boxes earned</span>
+              <strong data-home-boxes>0</strong>
+              <em>Unlocked at 700 water</em>
+            </a>
+          </div>
+
+          <section class="card panel">
+            <div class="panel-head">
+              <div><h2>Fresh this week</h2><small class="shop-panel-sub">Picked at farm-gate prices — tap any green to browse its aisle</small></div>
+              <a href="#shop" class="shop-link-pill">View all produce <i data-i="arrow"></i></a>
+            </div>
+            <div class="market-grid shop-home-grid" data-home-produce></div>
+          </section>
+
+          <section class="card panel">
+            <div class="panel-head">
+              <div><h2>Local partner farms</h2><small class="shop-panel-sub">Direct from hydroponic and rooftop growers across Singapore</small></div>
+              <a href="#map" class="shop-link-pill">Open farm map <i data-i="arrow"></i></a>
+            </div>
+            <div class="market-grid shop-home-grid" data-home-farms></div>
+          </section>
+
+          <div class="grid-2">
+            <section class="card panel shop-summary-card">
+              <div class="panel-head">
+                <h2>Latest order</h2>
+                <a href="#orders">Order history</a>
+              </div>
+              <div class="shop-order-preview">
+                <span class="icon-box"><i data-i="box"></i></span>
+                <div>
+                  <strong data-home-order>Your orders will appear here after checkout.</strong>
+                  <span class="shop-order-sub" data-home-order-sub>Live farm-to-door tracking</span>
+                </div>
+                <span class="badge ok" data-home-order-badge hidden>Active</span>
+              </div>
+            </section>
+
+            <section class="card panel shop-summary-card is-reward">
+              <div class="panel-head">
+                <h2>Produce box reward</h2>
+                <a href="#tree">Open My tree</a>
+              </div>
+              <div class="shop-reward-preview">
+                <div class="shop-reward-top">
+                  <span><strong data-water>0</strong> / 700 water collected</span>
+                  <span class="badge new" data-home-stage>Seed</span>
+                </div>
+                <div class="meter"><i data-home-meter></i></div>
+                <p class="shop-reward-note" data-home-reward-note>Order harvests, check in daily, or invite friends to claim a free produce box.</p>
+              </div>
+            </section>
+          </div>
+        </section>
+
         <!-- My tree -->
         <section class="view" data-view="tree">
           <div class="main-head">
             <div>
-              <h1>Hi <span data-user-first></span>, your tree is thirsty 🌱</h1>
-              <p>Order, check in and invite friends to grow it.</p>
+              <h1>My tree</h1>
+              <p>Collect 700 water across 5 stages to unlock a free produce box.</p>
             </div>
+            <a href="#shop" class="btn btn-primary btn-sm"><i data-i="cart"></i>Shop for +30 water</a>
           </div>
           <div class="stats">
             <div class="card stat"><span>Water collected</span><strong data-water>0</strong><em>Total this tree</em></div>
             <div class="card stat"><span>Check-in streak</span><strong><span data-streak>0</span> days</strong><em>7 days = +20 bonus</em></div>
-            <div class="card stat"><span>Saved vs supermarket</span><strong data-saved>$0.00</strong><em>Across your orders</em></div>
+            <div class="card stat highlight"><span>Farm-direct savings</span><strong data-saved>$0.00</strong><em>Across your orders</em></div>
             <div class="card stat"><span>Produce boxes earned</span><strong data-boxes>0</strong><em>From your trees</em></div>
           </div>
           <div class="grid-2">
-            <section class="card panel" style="justify-items:center;text-align:center">
-              <div class="panel-head" style="width:100%"><h2>My tree</h2><span class="badge ok" data-tree-label>Seed</span></div>
-              <div data-tree-art></div>
+            <section class="card panel shop-tree-card" style="justify-items:center;text-align:center">
+              <div class="panel-head" style="width:100%"><h2>Growth tracker</h2><span class="badge ok" data-tree-label>Seed</span></div>
+              <div class="tree-scene" data-tree-art></div>
               <div class="meter"><i data-tree-meter></i></div>
               <p class="muted" style="font-size:14px" data-tree-info></p>
+              <div class="shop-tree-steps" data-tree-steps aria-label="Growth milestones"></div>
               <button class="btn btn-primary btn-block" data-harvest hidden><i data-i="gift"></i>Claim free produce box</button>
             </section>
             <section class="card panel">
               <div class="panel-head"><h2>Earn water</h2></div>
               <div class="task-list">
-                <div class="task"><span class="icon-box"><i data-i="calendar"></i></span><div><b>Daily check-in</b><span>+5 water a day</span></div><button class="btn btn-primary btn-sm" data-checkin>Check in +5</button></div>
-                <div class="task"><span class="icon-box"><i data-i="users"></i></span><div><b>Invite a friend</b><span>+50 when they order</span></div><button class="btn btn-ghost btn-sm" data-invite>Copy link</button></div>
-                <div class="task"><span class="icon-box"><i data-i="cart"></i></span><div><b>Place an order</b><span>+30 per order</span></div><a href="#shop" class="btn btn-ghost btn-sm">Shop</a></div>
+                <div class="task"><span class="icon-box"><i data-i="calendar"></i></span><div><b>Daily check-in</b><span>+5 water every day</span></div><button class="btn btn-primary btn-sm" data-checkin>Check in +5</button></div>
+                <div class="task"><span class="icon-box"><i data-i="users"></i></span><div><b>Invite a friend</b><span>+50 water when they order</span></div><button class="btn btn-ghost btn-sm" data-invite>Copy link</button></div>
+                <div class="task"><span class="icon-box"><i data-i="cart"></i></span><div><b>Order local greens</b><span>+30 water per farm order</span></div><a href="#shop" class="btn btn-ghost btn-sm">Shop farms</a></div>
               </div>
             </section>
           </div>
@@ -73,7 +190,11 @@
           <div class="main-head">
             <div>
               <h1 data-shop-title>Shop farms</h1>
-              <p data-shop-intro>Farm prices, harvested this week. Every order earns +30 water.</p>
+              <p data-shop-intro>Farm-gate prices, harvested this week. +30 water per order.</p>
+            </div>
+            <div class="view-toggle" role="group" aria-label="Shop view mode" data-shop-only>
+              <button type="button" data-shop-view="stall" aria-pressed="true"><i data-i="sprout"></i> 3D Farm Stall</button>
+              <button type="button" data-shop-view="grid" aria-pressed="false"><i data-i="box"></i> Catalog Grid</button>
             </div>
           </div>
           <div class="shop-layout">
@@ -104,7 +225,7 @@
                   <div class="farm-sign">
                     <span class="farm-sign-tag" data-stage-tag>Singapore Partner Farms · Fresh Harvest</span>
                     <h2 id="farm-stage-title" data-stage-title>Leafy Greens</h2>
-                    <p data-stage-sub>Hover or tap any vegetable crate to inspect details &amp; add to your Harvest Basket.</p>
+                    <p data-stage-sub>Tap any vegetable crate to inspect details &amp; add to your Harvest Basket.</p>
                   </div>
                   <button type="button" class="stage-arrow head-arrow" data-cat-step="1" aria-label="Next produce category">›</button>
                 </div>
@@ -123,10 +244,22 @@
                   </div>
                 </div>
                 <div class="farm-stage-foot">
-                  <p class="farm-stage-hint" data-stage-hint>Pick as many or as few items as you like — no minimum order.</p>
+                  <p class="farm-stage-hint" data-stage-hint>Use ‹ › to switch categories · Click any crate to add to basket.</p>
                   <p class="sr-only" aria-live="polite" data-stage-live></p>
                 </div>
               </section>
+
+              <!-- Clean Catalog Grid View -->
+              <div data-market-panel hidden>
+                <div class="market-toolbar">
+                  <div class="market-pills" role="group" aria-label="Produce categories" data-market-pills></div>
+                  <label class="search"><i data-i="search"></i><input type="search" placeholder="Search fresh greens, herbs, farms…" aria-label="Search market produce" data-market-search></label>
+                </div>
+                <section data-market-products aria-label="Produce catalog" style="margin-top:14px">
+                  <div class="market-grid" data-market-grid></div>
+                  <p class="cart-empty" data-market-empty hidden>No produce matches right now.</p>
+                </section>
+              </div>
 
               <!-- Harvest Box Stand (only used in #harvest-box) -->
               <section class="harvest-stand" aria-labelledby="harvest-bed-title" data-box-only hidden>
@@ -157,15 +290,15 @@
               </div>
               <div class="cart-lines" data-cart-lines></div>
               <div class="shop-fulfilment" role="radiogroup" aria-label="Pickup or delivery" data-shop-only>
-                <label><input type="radio" name="shop-fulfilment" value="pickup" checked><span>Farm Pickup <small>Free</small></span></label>
-                <label><input type="radio" name="shop-fulfilment" value="delivery"><span>Delivery <small>+$4/farm</small></span></label>
+                <label><input type="radio" name="shop-fulfilment" value="pickup" checked><span>Farm pickup <small>Free</small></span></label>
+                <label><input type="radio" name="shop-fulfilment" value="delivery"><span>Delivery <small>+S$4 / farm</small></span></label>
               </div>
               <div class="cart-sum">
-                <div data-shop-only><span>Subtotal</span><b data-cart-subtotal>$0.00</b></div>
-                <div data-shop-only><span>Platform fee</span><b>$0.00</b></div>
-                <div data-shop-only><span>Delivery fee</span><b data-cart-fee>$0.00</b></div>
-                <div><span>You save</span><b class="saved" data-cart-saved>$0.00</b></div>
-                <div class="total"><span>Order total</span><b data-cart-total>$0.00</b></div>
+                <div data-shop-only><span>Subtotal</span><b data-cart-subtotal>S$0.00</b></div>
+                <div data-shop-only><span>Platform fee</span><b>S$0.00</b></div>
+                <div data-shop-only><span>Delivery fee</span><b data-cart-fee>S$0.00</b></div>
+                <div><span>Farm-direct savings</span><b class="saved" data-cart-saved>S$0.00</b></div>
+                <div class="total"><span>Order total</span><b data-cart-total>S$0.00</b></div>
               </div>
               <div class="box-fulfilment" data-box-only hidden>
                 <label for="box-fulfilment">Fulfilment</label>
@@ -183,7 +316,7 @@
             </aside>
           </div>
           <div class="cart-bar" data-cart-bar hidden>
-            <div class="cart-bar-meta"><i data-i="box"></i><b data-cart-bar-text>0 items · $0.00</b></div>
+            <div class="cart-bar-meta"><i data-i="box"></i><b data-cart-bar-text>0 items · S$0.00</b></div>
             <button type="button" class="btn btn-sm" data-cart-jump aria-expanded="false" aria-controls="harvest-basket">View basket</button>
           </div>
         </section>
@@ -193,14 +326,14 @@
           <div class="main-head">
             <div>
               <h1>My orders</h1>
-              <p>Track every order from farm to door.</p>
+              <p>Track orders from local farms straight to pickup or doorstep.</p>
             </div>
             <a href="#shop" class="btn btn-primary btn-sm"><i data-i="cart"></i>New order</a>
           </div>
           <div class="stats three">
             <div class="card stat"><span>Orders placed</span><strong data-o-count>0</strong><em>Since joining</em></div>
-            <div class="card stat"><span>Total spent</span><strong data-o-spent>$0.00</strong><em>Paid to farms directly</em></div>
-            <div class="card stat"><span>Saved vs supermarket</span><strong data-saved>$0.00</strong><em>No middleman markup</em></div>
+            <div class="card stat"><span>Total spent</span><strong data-o-spent>S$0.00</strong><em>Paid to farms directly</em></div>
+            <div class="card stat highlight"><span>Farm-direct savings</span><strong data-saved>S$0.00</strong><em>Vs retail reference</em></div>
           </div>
           <section class="card panel">
             <div class="panel-head"><h2>Order history</h2></div>
@@ -218,7 +351,7 @@
           <div class="main-head">
             <div>
               <h1>Farm map</h1>
-              <p>See where your food grows. Pick a farm to shop its harvest.</p>
+              <p>Pick any Singapore partner farm to shop its fresh harvests.</p>
             </div>
             <button class="btn btn-primary btn-sm" data-shop-farm>Shop this farm</button>
           </div>
@@ -233,7 +366,7 @@
           <div class="main-head">
             <div>
               <h1>Settings</h1>
-              <p>Manage your profile and notifications.</p>
+              <p>Manage your profile, language, and harvest alerts.</p>
             </div>
           </div>
           <div class="grid-2 settings">
@@ -277,7 +410,7 @@
               <div class="toggle-list">
                 <div class="toggle-row lang-row" role="radiogroup" aria-labelledby="lang-title">
                   <span class="icon-box"><i data-i="globe"></i></span>
-                  <div><b id="lang-title">Preferred language</b><span>Used by Ask EverCrop and for messages</span></div>
+                  <div><b id="lang-title">Preferred language</b><span>Used by Ask EverCrop and messages</span></div>
                   <div class="seg">
                     <label><input type="radio" name="lang" value="en"><span>English</span></label>
                     <label><input type="radio" name="lang" value="zh"><span>中文</span></label>
@@ -287,11 +420,11 @@
                 </div>
               </div>
               <div class="pref-group" role="group" aria-label="Notifications">
-                <div class="pref-label"><b>Notifications</b><span>Choose what we send you on WhatsApp</span></div>
+                <div class="pref-label"><b>Notifications</b><span>Manage your notification preferences</span></div>
                 <div class="toggle-list">
                   <label class="toggle-row"><span class="icon-box"><i data-i="box"></i></span><div><b>Order updates</b><span>Confirmations and delivery status</span></div><input type="checkbox" class="switch" name="orders"></label>
                   <label class="toggle-row"><span class="icon-box"><i data-i="sprout"></i></span><div><b>Harvest alerts</b><span>Fresh stock from your farms</span></div><input type="checkbox" class="switch" name="harvest"></label>
-                  <label class="toggle-row"><span class="icon-box"><i data-i="tree"></i></span><div><b>Tree reminders</b><span>A daily nudge to keep your streak</span></div><input type="checkbox" class="switch" name="tree"></label>
+                  <label class="toggle-row"><span class="icon-box"><i data-i="tree"></i></span><div><b>Tree reminders</b><span>Daily nudge to keep your streak</span></div><input type="checkbox" class="switch" name="tree"></label>
                   <label class="toggle-row"><span class="icon-box"><i data-i="megaphone"></i></span><div><b>News and offers</b><span>New farms and seasonal deals</span></div><input type="checkbox" class="switch" name="news"></label>
                 </div>
               </div>

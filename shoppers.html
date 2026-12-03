@@ -4,106 +4,132 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>For Shoppers · EverCrop</title>
-  <meta name="description" content="Buy fresh produce straight from Singapore farms on WhatsApp. Pay farm prices and grow a tree that pays out a free produce box.">
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <meta name="description" content="Buy fresh produce straight from Singapore farms on WhatsApp or Harvest Box and earn a free produce box.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-page="shoppers">
-  <div class="bg-grid" aria-hidden="true"></div>
+  <a class="app-skip" href="#main-content">Skip to content</a>
+
   <div data-header></div>
 
-  <main>
-    <section class="hero">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <span class="eyebrow">For shoppers</span>
-          <h1 class="h-xl">Farm prices. <em class="serif">Picked this week.</em></h1>
-          <p class="lead">Order fresh vegetables straight from local farms by WhatsApp. No supermarket markup, and every order grows your tree.</p>
-          <div class="hero-actions">
-            <a href="register.html?role=shopper" class="btn btn-primary">Start shopping <i data-i="arrow"></i></a>
-            <a href="#tree" class="btn btn-ghost">How the tree works</a>
-          </div>
-        </div>
-        <div class="hero-visual">
-          <div class="phone">
-            <div class="phone-screen">
-              <div class="wa-top">
-                <span class="wa-avatar"><i data-i="sprout"></i></span>
-                <div><div class="wa-name">Kranji Greens · EverCrop</div><div class="wa-status">online</div></div>
-              </div>
-              <div class="wa-body" data-chat aria-live="off"></div>
-              <div class="wa-input"><span>Message</span><b><i data-i="send"></i></b></div>
-            </div>
+  <main id="main-content" tabindex="-1">
+    <section class="full-hero">
+      <div class="full-hero-media">
+        <img src="assets/fresh-harvest-basket.webp" alt="Wooden crate overflowing with freshly harvested kai lan, baby spinach, bayam, Thai basil and cherry tomatoes" fetchpriority="high">
+      </div>
+      <div class="container">
+        <div class="full-hero-inner">
+          <span class="eyebrow-pill"><i data-i="leaf"></i> Farm-Direct Shopping</span>
+          <h1 class="h-xl">Local greens, at <span class="accent-green">farm-gate prices.</span></h1>
+          <p class="lead">Order freshly harvested Singapore produce via WhatsApp or Harvest Box—up to 30% below supermarket retail.</p>
+          <div class="hero-proof">
+            <div><strong>0%</strong><span>Retail markup</span></div>
+            <div><strong>5</strong><span>SG farm zones</span></div>
+            <div><strong>+30</strong><span>Water per order</span></div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section" style="padding-top:0">
+    <section class="section section-tint" id="why-direct" aria-labelledby="why-direct-title">
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">Why it costs less</span>
-          <h2 class="h-lg">Skip the middle. <em class="serif">Keep the savings.</em></h2>
+          <span class="eyebrow">Why EverCrop direct</span>
+          <h2 class="h-lg" id="why-direct-title">Shorter path. Fresher greens.</h2>
         </div>
-        <div class="compare">
-          <div class="card reveal">
-            <span class="eyebrow">Supermarket</span>
-            <div class="flow"><span>Farm</span><em>→</em><span>Wholesaler</span><em>→</em><span>Retailer</span><em>→</em><span>You</span></div>
-            <p class="muted">Several markups and days in transit before it reaches your kitchen.</p>
-          </div>
-          <div class="card good reveal">
-            <span class="eyebrow">EverCrop</span>
-            <div class="flow"><span>Farm</span><em>→</em><span>You</span></div>
-            <p class="muted">Straight from the grower. Fresher food, a fairer price, and you know who grew it.</p>
-          </div>
+
+        <div class="compare-grid reveal">
+          <article class="card compare-card">
+            <div class="compare-head">
+              <div>
+                <span class="compare-kicker">Supermarket chain</span>
+                <h3>Multiple cold-chain handoffs</h3>
+              </div>
+              <div class="compare-price">
+                <strong>S$3.90</strong>
+                <small>Kai Lan · 300 g</small>
+              </div>
+            </div>
+            <div class="compare-body">
+              <div class="chain-row" aria-label="Supermarket supply chain">
+                <span>Farm</span><em>→</em><span>Wholesaler</span><em>→</em><span>Retailer</span><em>→</em><span>You</span>
+              </div>
+              <p>Cold-room transit across intermediaries adds days and retail markups.</p>
+            </div>
+          </article>
+
+          <article class="card compare-card is-direct">
+            <div class="compare-head">
+              <div>
+                <span class="compare-kicker">EverCrop direct</span>
+                <h3>Harvested straight for your table</h3>
+              </div>
+              <div class="compare-price">
+                <strong>S$2.80</strong>
+                <small>Same 300 g · 28% less</small>
+              </div>
+            </div>
+            <div class="compare-body">
+              <div class="chain-row" aria-label="EverCrop direct supply chain">
+                <span>Local Farm</span><em>→</em><span>You</span>
+              </div>
+              <p>Cut to order in Singapore with zero middleman markup and peak crunch.</p>
+            </div>
+          </article>
         </div>
       </div>
     </section>
 
-    <section class="section" id="tree" style="padding-top:0">
+    <section class="section" id="ways-to-shop" aria-labelledby="ways-to-shop-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Ways to shop</span>
+          <h2 class="h-lg" id="ways-to-shop-title">Three simple ways to order.</h2>
+        </div>
+
+        <div class="usp-grid reveal">
+          <article class="card usp">
+            <span class="icon-box"><i data-i="chat"></i></span>
+            <h3 class="h-md">Message on WhatsApp</h3>
+            <p>Check what’s fresh today and pay via PayNow in seconds.</p>
+          </article>
+          <article class="card usp">
+            <span class="icon-box"><i data-i="cart"></i></span>
+            <h3 class="h-md">3D Stall &amp; Catalog</h3>
+            <p>Pick produce right from our virtual farm stand or catalog grid.</p>
+          </article>
+          <article class="card usp">
+            <span class="icon-box"><i data-i="box"></i></span>
+            <h3 class="h-md">Build a Harvest Box</h3>
+            <p>Fill a 5 or 8-item box with AI meal pairings and free HDB drop-off.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tint" id="tree">
       <div class="container tree-wrap">
         <div class="card tree-stage reveal" data-tree-preview>
           <div data-tree-art></div>
-          <h3 class="h-md" data-tree-label>Seed</h3>
+          <h3 class="h-md" data-tree-label>Young tree</h3>
           <div class="meter"><i></i></div>
-          <div class="tree-meta"><span data-tree-pct>0% grown</span><span>5 stages</span></div>
+          <div class="tree-meta"><span data-tree-pct>75% grown</span><span>5 stages</span></div>
         </div>
         <div class="reveal">
           <div class="section-head" style="margin-bottom:0">
-            <span class="eyebrow">Grow a tree</span>
-            <h2 class="h-lg">Water it. Grow it. <em class="serif">Harvest it.</em></h2>
-            <p class="lead">Your tree goes from seed to fruit in five stages. Reach the last one and a partner farm sends you a free produce box.</p>
+            <span class="eyebrow">Tree rewards</span>
+            <h2 class="h-lg">Order. Water. Harvest free.</h2>
+            <p class="lead">Reach 700 water across five growth stages to claim a free local produce box.</p>
           </div>
           <div class="earn-grid">
             <div class="card earn"><span class="icon-box"><i data-i="cart"></i></span><div><b>Order</b><span>+30 water per order</span></div></div>
-            <div class="card earn"><span class="icon-box"><i data-i="calendar"></i></span><div><b>Daily check-in</b><span>+5 water, streaks add up</span></div></div>
+            <div class="card earn"><span class="icon-box"><i data-i="calendar"></i></span><div><b>Daily check-in</b><span>+5 water + streak bonus</span></div></div>
             <div class="card earn"><span class="icon-box"><i data-i="users"></i></span><div><b>Invite a friend</b><span>+50 water each</span></div></div>
             <div class="card earn reward"><span class="icon-box"><i data-i="gift"></i></span><div><b>Harvest</b><span>Free produce box</span></div></div>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="farms" style="padding-top:0">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">Farms near you</span>
-          <h2 class="h-lg">Meet the people <em class="serif">who grow it.</em></h2>
-        </div>
-        <div class="map-wrap reveal">
-          <div class="card map" data-map></div>
-          <div class="farm-list" data-farm-list></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" style="padding-top:0;padding-bottom:0">
-      <div class="container">
-        <div class="card cta reveal">
-          <h2 class="h-lg">Plant your <em class="serif">first seed.</em></h2>
-          <p class="lead">Create a free account and get 50 water to start.</p>
-          <div class="hero-actions"><a href="register.html?role=shopper" class="btn btn-primary">Create free account</a><a href="login.html" class="btn btn-ghost">Log in</a></div>
         </div>
       </div>
     </section>

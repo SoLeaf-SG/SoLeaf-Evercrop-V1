@@ -1,6 +1,6 @@
 # EverCrop (prototype)
 
-Public website + farm/shopper portals for EverCrop, a SoLeaf product: an AI WhatsApp chatbot that lets Singapore farms sell direct to customers, plus a tree-growing rewards game for shoppers.
+EverCrop by SoLeaf is a farm sales automation and farm-direct shopping prototype for Singapore. It includes a simulated WhatsApp sales workflow, a farm operations portal and a shopper portal.
 
 Plain HTML, CSS and JS. No build step. Open `index.html` in a browser, or serve the folder:
 
@@ -12,13 +12,13 @@ npx serve .
 
 | File | What |
 |---|---|
-| `index.html` | Home: USP, WhatsApp demo, how it works, tree game, farm map |
+| `index.html` | Home: sales workflow demo, farm workspace preview, shopping, rewards and farm discovery |
 | `farms.html` | For farms: chatbot features, plans (3-month starter) |
-| `shoppers.html` | For shoppers: why it's cheaper, tree game, farm map |
+| `shoppers.html` | For shoppers: farm-direct shopping, Harvest Box, pickup and delivery, rewards and farm discovery |
 | `contact.html` | Contact form (front-end only, nothing is sent yet) |
 | `terms.html`, `privacy.html` | Draft Terms and PDPA Privacy Policy (need legal review) |
 | `login.html`, `register.html`, `forgot-password.html` | Auth (farm or shopper) |
-| `portal-farm.html`, `portal-shopper.html` | Dashboards with demo data |
+| `portal-farm.html`, `portal-shopper.html` | Farm operations and shopper marketplace with demo data |
 
 ## Demo accounts
 
@@ -49,6 +49,8 @@ browser. Groq uses the selected goal and audience category to suggest a code,
 discount and expiry, or to draft a WhatsApp message with optional promo terms.
 The farmer can edit suggestions before saving and edit and copy the draft.
 Codes are managed locally and can be applied manually when taking orders.
+
+See [EverCrop V2 redesign notes](REDESIGN.md) for the implementation and verification summary.
 
 ## Prototype limits
 

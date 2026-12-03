@@ -4,27 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Log in · EverCrop</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="app-skip" href="#main-content">Skip to content</a>
   <div class="auth">
     <aside class="auth-side">
       <a href="index.html" class="logo"><span class="logo-mark"><i data-i="sprout"></i></span>EverCrop</a>
       <div class="quote">
-        <h2 class="h-lg">Welcome <em class="serif">back.</em></h2>
-        <p>Farms: check today's orders and stock. Shoppers: water your tree and reorder your favourites.</p>
+        <h2 class="h-lg">Welcome back.</h2>
+        <p>Manage farm sales or shop local harvests with your demo account.</p>
       </div>
       <p class="muted" style="font-size:13px">A SoLeaf product · Singapore</p>
     </aside>
 
-    <main class="auth-main">
+    <main class="auth-main" id="main-content" tabindex="-1">
       <form class="auth-form" data-form="login" novalidate>
         <header>
           <h1>Log in</h1>
           <p class="muted">One login for farms and shoppers.</p>
         </header>
+        <div class="role-toggle" role="group" aria-label="Fill demo account">
+          <button type="button" data-demo-fill="farm" aria-pressed="false"><i data-i="sprout"></i> Demo Farm</button>
+          <button type="button" data-demo-fill="shopper" aria-pressed="false"><i data-i="cart"></i> Demo Shopper</button>
+        </div>
         <div class="form-note" data-note role="status" hidden></div>
         <div class="field">
           <label for="email">Email</label>

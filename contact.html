@@ -4,65 +4,82 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Contact · EverCrop</title>
-  <meta name="description" content="Get in touch with the EverCrop team, whether you run a farm, shop with us or want to partner.">
+  <meta name="description" content="Get in touch with the EverCrop team about your farm, orders or partnerships.">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-page="contact">
-  <div class="bg-grid" aria-hidden="true"></div>
+  <a class="app-skip" href="#main-content">Skip to content</a>
+
   <div data-header></div>
 
-  <main>
-    <section class="page-hero">
+  <main id="main-content" tabindex="-1">
+    <section class="full-hero">
+      <div class="full-hero-media">
+        <img src="assets/contact-farm-visit.webp" alt="Two Singapore farm specialists talking beside fresh hydroponic greens in morning greenhouse light" fetchpriority="high" style="object-position:62% 20%">
+      </div>
       <div class="container">
-        <span class="eyebrow">Contact</span>
-        <h1 class="h-xl">Let's <em class="serif">talk.</em></h1>
-        <p class="lead">Farm, shopper or partner, we usually reply within one working day.</p>
+        <div class="full-hero-inner">
+          <span class="eyebrow-pill"><i data-i="mail"></i> Contact EverCrop</span>
+          <h1 class="h-xl">Let’s grow local <span class="accent-green">together.</span></h1>
+          <p class="lead">Questions about onboarding your farm, local harvest orders, or partnering with SoLeaf? Reach our Singapore team directly.</p>
+          <div class="hero-proof">
+            <div><strong>&lt; 24h</strong><span>Reply turnaround</span></div>
+            <div><strong>Mon–Fri</strong><span>9am – 6pm SGT</span></div>
+            <div><strong>SG</strong><span>Local support team</span></div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="section" style="padding-top:0">
-      <div class="container contact-grid">
-        <div class="contact-info">
-          <div class="card contact-item"><span class="icon-box"><i data-i="mail"></i></span><div><b>Email</b><a href="mailto:soleaf.co@gmail.com">soleaf.co@gmail.com</a></div></div>
-          <div class="card contact-item"><span class="icon-box"><i data-i="sprout"></i></span><div><b>For farms</b><span>Want EverCrop on your farm? Choose "I run a farm" and we'll arrange a walkthrough.</span></div></div>
-          <div class="card contact-item"><span class="icon-box"><i data-i="clock"></i></span><div><b>Response time</b><span>Mon to Fri, 9am to 6pm SGT</span></div></div>
-          <div class="card contact-item"><span class="icon-box"><i data-i="pin"></i></span><div><b>Based in</b><span>Singapore</span></div></div>
-          <div class="card contact-item"><span class="icon-box"><i data-i="leaf"></i></span><div><b>A SoLeaf product</b><a href="https://soleafsg.com/" target="_blank" rel="noopener">soleafsg.com ↗</a></div></div>
+    <section class="section section-tint" id="contact-desk" aria-labelledby="contact-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Get in touch</span>
+          <h2 class="h-lg" id="contact-title">Message the EverCrop team.</h2>
         </div>
 
-        <form class="card contact-form" data-form="contact" novalidate>
-          <div class="form-note" data-note role="status" hidden></div>
-          <div class="two">
-            <div class="field">
-              <label for="name">Name</label>
-              <input id="name" name="name" autocomplete="name" required>
-              <span class="err"></span>
+        <div class="contact-grid reveal">
+          <div class="contact-info">
+            <div class="card contact-item"><span class="icon-box"><i data-i="mail"></i></span><div><b>Email</b><a href="mailto:soleaf.co@gmail.com">soleaf.co@gmail.com</a></div></div>
+            <div class="card contact-item"><span class="icon-box"><i data-i="clock"></i></span><div><b>Hours</b><span>Mon – Fri, 9am – 6pm SGT</span></div></div>
+            <div class="card contact-item"><span class="icon-box"><i data-i="pin"></i></span><div><b>Location</b><span>Singapore</span></div></div>
+            <div class="card contact-item"><span class="icon-box"><i data-i="leaf"></i></span><div><b>A SoLeaf product</b><a href="https://soleafsg.com/" target="_blank" rel="noopener">soleafsg.com ↗</a></div></div>
+          </div>
+
+          <form class="card contact-form" data-form="contact" novalidate>
+            <div class="form-note" data-note role="status" hidden></div>
+            <div class="two">
+              <div class="field">
+                <label for="name">Name</label>
+                <input id="name" name="name" autocomplete="name" required>
+                <span class="err"></span>
+              </div>
+              <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" autocomplete="email" required>
+                <span class="err"></span>
+              </div>
             </div>
             <div class="field">
-              <label for="email">Email</label>
-              <input id="email" name="email" type="email" autocomplete="email" required>
+              <label for="topic">I am</label>
+              <select id="topic" name="topic">
+                <option>A shopper</option>
+                <option>I run a farm</option>
+                <option>Interested in partnering</option>
+                <option>Something else</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="message">Message</label>
+              <textarea id="message" name="message" required></textarea>
               <span class="err"></span>
             </div>
-          </div>
-          <div class="field">
-            <label for="topic">I am</label>
-            <select id="topic" name="topic">
-              <option>A shopper</option>
-              <option>I run a farm</option>
-              <option>Interested in partnering</option>
-              <option>Something else</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="message">Message</label>
-            <textarea id="message" name="message" required></textarea>
-            <span class="err"></span>
-          </div>
-          <button type="submit" class="btn btn-primary btn-block">Send message <i data-i="send"></i></button>
-          <p class="muted" style="font-size:13px">By sending, you agree to our <a href="privacy.html" style="color:var(--lime)">Privacy Policy</a>.</p>
-        </form>
+            <button type="submit" class="btn btn-primary btn-block">Send message <i data-i="send"></i></button>
+            <p class="contact-foot-note">Prototype preview: messages are simulated locally. Email <a href="mailto:soleaf.co@gmail.com">soleaf.co@gmail.com</a> directly.</p>
+          </form>
+        </div>
       </div>
     </section>
   </main>

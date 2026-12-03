@@ -23,9 +23,13 @@ const portalFor = role => role === 'farm' ? 'portal-farm.html' : 'portal-shopper
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function setError(input, msg) {
-  const err = input.closest('.field').querySelector('.err');
+  const err = input.closest('.field')?.querySelector('.err');
   input.setAttribute('aria-invalid', msg ? 'true' : 'false');
-  if (err) err.textContent = msg || '';
+  if (err) {
+    err.id ||= input.id + '-error';
+    input.setAttribute('aria-describedby', err.id);
+    err.textContent = msg || '';
+  }
   return !msg;
 }
 function note(form, msg, isError) {
@@ -83,8 +87,8 @@ async function onForgot(form) {
   const email = form.email.value.trim().toLowerCase();
   if (!setError(form.email, EMAIL_RE.test(email) ? '' : 'Enter a valid email address.')) return;
   // Same message whether or not the account exists, so emails can't be probed.
-  note(form, `If ${email} has an EverCrop account, a reset link is on its way. Check your inbox.`);
-  form.querySelector('button[type=submit]').textContent = 'Resend link';
+  note(form, 'Demo reset request complete. No email was sent.');
+  form.querySelector('button[type=submit]').textContent = 'Repeat demo reset';
 }
 
 function onContact(form) {
@@ -94,8 +98,27 @@ function onContact(form) {
   ok = setError(form.message, form.message.value.trim().length >= 10 ? '' : 'Tell us a little more (10+ characters).') && ok;
   if (!ok) return;
   // shortcut: nothing is sent — wire to a form backend (e.g. Formspree or own API) before launch
-  note(form, `Thanks, ${form.name.value.trim().split(' ')[0]}! We'll reply to ${email} within one working day.`);
+  note(form, 'Demo form submitted. Your message was not sent.');
   form.reset();
+}
+
+/* Demo account quick-fill on login */
+const demoFillButtons = document.querySelectorAll('[data-demo-fill]');
+if (demoFillButtons.length) {
+  const fillRole = role => {
+    const demo = DEMO.find(d => d.role === role);
+    const loginForm = document.querySelector('form[data-form="login"]');
+    if (!demo || !loginForm) return;
+    loginForm.email.value = demo.email;
+    loginForm.password.value = demo.password;
+    setError(loginForm.email, '');
+    setError(loginForm.password, '');
+    demoFillButtons.forEach(b => b.setAttribute('aria-pressed', b.dataset.demoFill === role));
+    note(loginForm, `Filled ${role} demo credentials (${demo.email}). Click Log in to continue.`);
+  };
+  const prefill = new URLSearchParams(location.search).get('role');
+  if (prefill === 'farm' || prefill === 'shopper') fillRole(prefill);
+  demoFillButtons.forEach(b => b.addEventListener('click', () => fillRole(b.dataset.demoFill)));
 }
 
 /* Password visibility */

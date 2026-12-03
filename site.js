@@ -1,5 +1,10 @@
 /* EverCrop — shared public-site behaviour: icons, header/footer, chat demo, tree, map */
 
+document.querySelector('.app-skip')?.addEventListener('click', event => {
+  event.preventDefault();
+  document.getElementById('main-content')?.focus();
+});
+
 const ICONS = {
   leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
   chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
@@ -24,6 +29,7 @@ const ICONS = {
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   close: '<path d="M18 6 6 18M6 6l12 12"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
   sprout: '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>',
   mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
@@ -66,6 +72,7 @@ function renderChrome() {
     btn.addEventListener('click', () => {
       const open = h.classList.toggle('open');
       btn.setAttribute('aria-expanded', open);
+      btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
       btn.innerHTML = icon(open ? 'close' : 'menu');
     });
   }
@@ -73,21 +80,14 @@ function renderChrome() {
   if (footer) {
     footer.outerHTML = `
     <footer class="footer">
-      <svg class="footer-hills" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 52 C240 8 500 14 760 38 S1200 12 1440 40 V90 H0Z" fill="#9cc275" opacity=".55"/>
-        <path d="M0 66 C300 30 620 46 900 52 S1280 30 1440 54 V90 H0Z" fill="#5d9443"/>
-        <path d="M0 74 C300 46 620 60 900 64 S1280 46 1440 66" fill="none" stroke="#86b85e" stroke-width="2" stroke-dasharray="10 8" opacity=".7"/>
-        <path d="M0 82 C300 58 620 70 900 72 S1280 58 1440 76" fill="none" stroke="#86b85e" stroke-width="2" stroke-dasharray="10 8" opacity=".5"/>
-        <path d="M0 86 C360 70 720 92 1080 78 S1380 74 1440 80 V91 H0Z" style="fill:var(--forest)"/>
-      </svg>
       <div class="container">
         <div class="footer-grid">
-          <div style="display:grid;gap:16px;align-content:start">
+          <div style="display:grid;gap:12px;align-content:start">
             ${LOGO}
-            <p class="muted" style="max-width:36ch;font-size:15px">Fresh produce from local farms, ordered over WhatsApp. A SoLeaf product.</p>
+            <p class="muted" style="max-width:34ch;font-size:14.5px">WhatsApp farm sales automation &amp; direct local harvests in Singapore.</p>
           </div>
-          <div><h4>Product</h4><ul><li><a href="farms.html">For Farms</a></li><li><a href="shoppers.html">For Shoppers</a></li><li><a href="shoppers.html#tree">Grow a Tree</a></li></ul></div>
-          <div><h4>Portal</h4><ul><li><a href="login.html">Log in</a></li><li><a href="register.html">Create account</a></li><li><a href="forgot-password.html">Reset password</a></li></ul></div>
+          <div><h4>Product</h4><ul><li><a href="farms.html">For Farms</a></li><li><a href="shoppers.html">For Shoppers</a></li><li><a href="shoppers.html#tree">Tree Rewards</a></li></ul></div>
+          <div><h4>Portal</h4><ul><li><a href="login.html">Log in</a></li><li><a href="register.html">Register</a></li><li><a href="forgot-password.html">Reset password</a></li></ul></div>
           <div><h4>Company</h4><ul><li><a href="contact.html">Contact</a></li><li><a href="terms.html">Terms</a></li><li><a href="privacy.html">Privacy</a></li></ul></div>
         </div>
         <div class="footer-bottom"><span>© ${new Date().getFullYear()} SoLeaf. All rights reserved.</span></div>
@@ -98,63 +98,80 @@ function renderChrome() {
 
 /* Reveal on scroll */
 function initReveal() {
-  const els = document.querySelectorAll('.reveal');
+  const els = [...document.querySelectorAll('.reveal')];
+  if (!els.length) return;
   if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('in')); return; }
+  const showVisible = () => els.forEach(el => {
+    if (el.classList.contains('in')) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top < innerHeight * 1.05 && rect.bottom > -40) el.classList.add('in');
+  });
   const io = new IntersectionObserver(entries => entries.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-  }), { threshold: .12, rootMargin: '0px 0px -40px 0px' });
+  }), { threshold: .02, rootMargin: '0px 0px 120px 0px' });
   els.forEach(e => io.observe(e));
+  showVisible();
+  addEventListener('scroll', showVisible, { passive: true });
+  addEventListener('hashchange', () => requestAnimationFrame(showVisible));
 }
 
-/* WhatsApp chat demo — plays a scripted order, then loops */
+/* WhatsApp chat demo (hero live AI preview) */
 const CHAT = [
-  { from: 'out', html: 'Hi! What\'s fresh this week?' },
-  { from: 'in', html: 'Morning! 🌱 Harvested today at Kranji Greens:<div class="chips"><span>Kai Lan $2.80</span><span>Bayam $2.50</span><span>Cherry Tomato $4.20</span></div>' },
-  { from: 'out', html: '2 Kai Lan and 1 Cherry Tomato please' },
-  { from: 'in', html: 'Here\'s your order:<div class="order"><div><span>Kai Lan × 2</span><span>$5.60</span></div><div><span>Cherry Tomato × 1</span><span>$4.20</span></div><div class="total"><span>Total</span><span>$9.80</span></div></div>Delivery or pickup on Saturday?' },
-  { from: 'out', html: 'Delivery please 👍' },
-  { from: 'in', html: 'Confirmed ✅ PayNow QR sent.<br>+30 💧 added to your tree!' }
+  { from: 'out', html: 'Hi! Still got fresh kailan &amp; cherry tomatoes today?' },
+  { from: 'in', html: 'Morning! 🌱 Cut this morning at Kranji Block B:<div class="chips"><span>Kai Lan · S$2.80 (14 left)</span><span>Cherry Tomato · S$4.20</span><span>Bayam · S$2.50</span></div>' },
+  { from: 'out', html: '2 kailan and 1 cherry tomato, pickup 5pm' },
+  { from: 'in', html: 'Reserved for 5pm pickup:<div class="order"><div><span>Kai Lan × 2</span><span>S$5.60</span></div><div><span>Cherry Tomato × 1</span><span>S$4.20</span></div><div class="total"><span>PayNow Total</span><span>S$9.80</span></div></div>PayNow UEN 202418920K sent.' },
+  { from: 'out', html: 'Paid! Screenshot sent 👍' },
+  { from: 'in', html: 'Payment verified ✅ Order #EC-1048 confirmed.<br>+30 💧 added to your reward tree!' }
 ];
 function initChat() {
   const body = document.querySelector('[data-chat]');
   if (!body) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const time = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const add = (m) => {
+  const add = (m, instant = false) => {
     const el = document.createElement('div');
     el.className = `msg ${m.from}`;
+    if (instant) el.style.animation = 'none';
     el.innerHTML = `${m.html}<small>${time()}${m.from === 'out' ? ' ✓✓' : ''}</small>`;
     body.appendChild(el);
   };
-  const scrollDown = () => body.scrollTo({ top: body.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
-  if (reduce) { CHAT.forEach(add); scrollDown(); return; }
+  const scrollDown = () => { body.scrollTop = body.scrollHeight; };
+  if (reduce) { CHAT.forEach(m => add(m, true)); scrollDown(); return; }
   const wait = ms => new Promise(r => setTimeout(r, ms));
   (async function loop() {
     for (;;) {
       body.innerHTML = '';
-      for (const m of CHAT) {
+      CHAT.slice(0, 3).forEach(m => add(m, true));
+      scrollDown();
+      await wait(1400);
+      for (const m of CHAT.slice(3)) {
         if (m.from === 'in') {
           const t = document.createElement('div');
           t.className = 'typing'; t.innerHTML = '<i></i><i></i><i></i>';
-          body.appendChild(t); scrollDown(); await wait(1200); t.remove();
-        } else await wait(900);
-        add(m); scrollDown(); await wait(1400);
+          body.appendChild(t); scrollDown(); await wait(850); t.remove();
+        } else await wait(650);
+        add(m); scrollDown(); await wait(800);
       }
-      await wait(4000);
+      await wait(3600);
     }
   })();
 }
 
 /* Farm dashboard demo (farms page) — WhatsApp orders land live: feed, counters and stock update, then loop */
-const DASH_ITEMS = [{ name: 'Kai Lan', sold: 36, total: 60 }, { name: 'Cherry Tomato', sold: 14, total: 40 }, { name: 'Bayam', sold: 27, total: 32 }];
+const DASH_ITEMS = [{ name: 'Kai Lan · 300g', sold: 36, total: 60 }, { name: 'Tomato · 250g', sold: 14, total: 40 }, { name: 'Bayam · 300g', sold: 27, total: 32 }];
 const DASH_ORDERS = [
-  { who: 'Hui Min', item: 0, qty: 2, amt: 5.60 }, { who: 'Marcus', item: 2, qty: 2, amt: 5.00 }, { who: 'Wei Jie', item: 1, qty: 1, amt: 4.20 },
-  { who: 'Priya', item: 0, qty: 3, amt: 8.40 }, { who: 'Aaron', item: 2, qty: 3, amt: 7.50 }, { who: 'Siti', item: 1, qty: 2, amt: 8.40 }
+  { who: 'Hui Min C.', item: 0, qty: 2, amt: 5.60, note: 'Pickup 5pm' },
+  { who: 'Marcus O.', item: 2, qty: 2, amt: 5.00, note: 'Tampines drop' },
+  { who: 'Wei Jie T.', item: 1, qty: 1, amt: 4.20, note: 'Pickup 6pm' },
+  { who: 'Priya S.', item: 0, qty: 3, amt: 8.40, note: 'Bedok group' },
+  { who: 'Aaron L.', item: 2, qty: 3, amt: 7.50, note: 'Pickup 5pm' },
+  { who: 'Siti N.', item: 1, qty: 2, amt: 8.40, note: 'Punggol drop' }
 ];
 function initFarmDash() {
   const box = document.querySelector('[data-farm-dash]');
   if (!box) return;
-  const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
+  const fmt = n => 'S$' + Math.round(n).toLocaleString('en-SG');
   const sumOf = k => DASH_ORDERS.reduce((s, o) => s + o[k], 0);
   const END = { orders: 128, rev: 2940 };
   // Rendered as a browser window showing the farm portal, the desktop twin of the home page's phone mockup
@@ -168,7 +185,7 @@ function initFarmDash() {
         ${['home', 'cart', 'box', 'chat', 'chart'].map((n, i) => `<span class="${i ? '' : 'on'}">${icon(n)}</span>`).join('')}
       </aside>
       <div class="dash-main">
-        <div class="panel-head"><div><h2>Good morning, Mei</h2><small class="dash-sub">Kranji Greens · this week</small></div><span class="badge ok live">Live</span></div>
+        <div class="panel-head"><div><h2>Good morning, Mei</h2><small class="dash-sub">Kranji Greens · this week</small></div><span class="badge ok live">Live sync</span></div>
         <div class="stats dash-stats">
           <div class="stat card"><span>Orders</span><strong data-k="orders"></strong><em>+24% vs last week</em></div>
           <div class="stat card"><span>Revenue</span><strong data-k="rev"></strong><em>Paid via PayNow</em></div>
@@ -195,13 +212,12 @@ function initFarmDash() {
     DASH_ITEMS.forEach((_, i) => setStock(i, state.stock[i]));
   };
   const feedRow = (o, paid) => `<div class="feed-row"><span class="av">${o.who.slice(0, 2).toUpperCase()}</span>
-    <div><b>${o.who}</b><small>${o.qty} kg ${DASH_ITEMS[o.item].name} · $${o.amt.toFixed(2)}</small></div>
+    <div><b>${o.who}</b><small>${o.qty} × ${DASH_ITEMS[o.item].name} · S$${o.amt.toFixed(2)}</small></div>
     <span class="badge ${paid ? 'ok' : 'new'}">${paid ? 'Paid' : 'New'}</span></div>`;
   const reset = () => {
     state.orders = END.orders - DASH_ORDERS.length; state.rev = END.rev - sumOf('amt');
     state.stock = DASH_ITEMS.map(it => it.sold); render();
-    // earlier paid orders so the feed is never empty while the loop restarts
-    feed.innerHTML = [{ who: 'Daniel', item: 1, qty: 2, amt: 8.40 }, { who: 'Farah', item: 0, qty: 1, amt: 2.80 }, { who: 'Kenneth', item: 2, qty: 2, amt: 5.00 }]
+    feed.innerHTML = [{ who: 'Daniel K.', item: 1, qty: 2, amt: 8.40 }, { who: 'Farah M.', item: 0, qty: 1, amt: 2.80 }, { who: 'Kenneth T.', item: 2, qty: 2, amt: 5.00 }]
       .map(o => feedRow(o, true)).join('');
   };
   const showNote = (txt, ms = 2200) => { note.textContent = txt; note.classList.add('show'); return wait(ms).then(() => note.classList.remove('show')); };
@@ -237,7 +253,7 @@ function initFarmDash() {
         if (state.stock[o.item] >= DASH_ITEMS[o.item].total) await showNote(`${DASH_ITEMS[o.item].name} sold out · chatbot stopped offering it`);
         await wait(1000);
       }
-      await showNote('📣 Harvest alert sent to 86 regulars', 2600);
+      await showNote('Harvest alert sent to 148 shoppers', 2600);
       await wait(1200);
     }
   })();
@@ -265,8 +281,8 @@ const fruit = (x, y, delay, c = 'fr') =>
 const TREE_SVG = `
 <svg class="tree-svg" viewBox="0 0 220 220" aria-hidden="true">
   <defs>
-    <radialGradient id="lf1" cx="35%" cy="30%"><stop offset="0" stop-color="#b6e86a"/><stop offset="1" stop-color="#5a9e45"/></radialGradient>
-    <radialGradient id="lf2" cx="35%" cy="30%"><stop offset="0" stop-color="#7dba4f"/><stop offset="1" stop-color="#2f6b37"/></radialGradient>
+    <radialGradient id="lf1" cx="35%" cy="30%"><stop offset="0" stop-color="#9fc48c"/><stop offset="1" stop-color="#5a9e45"/></radialGradient>
+    <radialGradient id="lf2" cx="35%" cy="30%"><stop offset="0" stop-color="#6fa16d"/><stop offset="1" stop-color="#2f6b37"/></radialGradient>
     <radialGradient id="lf3" cx="35%" cy="30%"><stop offset="0" stop-color="#3f7d3c"/><stop offset="1" stop-color="#1b4227"/></radialGradient>
     <radialGradient id="fr" cx="35%" cy="30%"><stop offset="0" stop-color="#ffb199"/><stop offset=".5" stop-color="#ef5b3c"/><stop offset="1" stop-color="#a8301c"/></radialGradient>
     <radialGradient id="fy" cx="35%" cy="30%"><stop offset="0" stop-color="#ffe7a3"/><stop offset=".5" stop-color="#f5b83d"/><stop offset="1" stop-color="#b9781a"/></radialGradient>
@@ -277,7 +293,7 @@ const TREE_SVG = `
   <path d="M52 194 Q110 178 168 194 Z" fill="url(#soil)"/>
   <g class="crown">
     <g class="part grow off" data-from="0" data-to="0" style="transform-origin:110px 188px"><ellipse cx="110" cy="187" rx="6" ry="4" fill="#9a7650" transform="rotate(-20 110 187)"/><path d="M107 186 q3 -2 6 -1" stroke="#c9a77a" stroke-width="1" fill="none"/></g>
-    <path class="part draw off" data-from="1" data-to="1" pathLength="1" d="M110 190 Q107 178 111 164" stroke="#86c45a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path class="part draw off" data-from="1" data-to="1" pathLength="1" d="M110 190 Q107 178 111 164" stroke="#538753" stroke-width="3" fill="none" stroke-linecap="round"/>
     <g class="part grow off" data-from="1" data-to="1" style="--d:.6s;transform-origin:111px 165px"><path d="M111 165 Q96 162 90 150 Q104 148 111 165Z" fill="url(#lf1)"/><path d="M111 165 Q124 158 132 146 Q134 160 111 165Z" fill="url(#lf2)"/></g>
     <g class="trunk"><path d="M97 194 Q104 187 105 176 L107.5 92 Q110 87 112.5 92 L115 176 Q116 187 123 194 Z" fill="url(#bark)"/></g>
     ${leafCluster(110, 124, 18, 9, 2, 2, .7)}
@@ -309,17 +325,59 @@ function initTreePreview() {
   if (!box) return;
   const art = box.querySelector('[data-tree-art]'), label = box.querySelector('[data-tree-label]'),
         meter = box.querySelector('.meter i'), pct = box.querySelector('[data-tree-pct]');
-  let stage = 0;
+  art.classList.add('tree-scene');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let stage = reduce ? 3 : 0;
+  let timer = 0;
+  const STAGE_MS = [1600, 2200, 2200, 2600, 2800];
+  const tabs = document.createElement('div');
+  tabs.className = 'tree-stage-tabs';
+  tabs.setAttribute('role', 'group');
+  tabs.setAttribute('aria-label', 'Tree growth stages');
+  const stageButtons = TREE_STAGES.map((name, index) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = name.replace(' tree', '');
+    b.addEventListener('click', () => { stage = index; step(); schedule(); });
+    tabs.appendChild(b);
+    return b;
+  });
   const step = () => {
     drawTree(art, stage);
     const p = Math.round(stage / 4 * 100);
     label.textContent = TREE_STAGES[stage];
     meter.style.width = p + '%';
-    pct.textContent = p === 100 ? 'Ready to harvest 🎁' : `${p}% grown`;
-    stage = (stage + 1) % 5;
+    pct.textContent = p === 100 ? 'Ready to harvest' : `${p}% grown`;
+    stageButtons.forEach((b, i) => b.setAttribute('aria-pressed', i === stage));
   };
+  const schedule = () => {
+    clearTimeout(timer);
+    if (reduce) return;
+    timer = setTimeout(() => {
+      if (!box.isConnected) return;
+      if (!document.hidden) {
+        stage = (stage + 1) % TREE_STAGES.length;
+        step();
+      }
+      schedule();
+    }, STAGE_MS[stage] || 2400);
+  };
+  label.setAttribute('aria-live', 'off');
+  box.append(tabs);
   step();
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(step, 3400);
+  if (!reduce && 'IntersectionObserver' in window) {
+    let started = false;
+    const io = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting) && !started) {
+        started = true;
+        schedule();
+        io.disconnect();
+      }
+    }, { threshold: .2 });
+    io.observe(box);
+  } else {
+    schedule();
+  }
 }
 
 /* Farm map */
@@ -348,11 +406,11 @@ function initMap() {
   const list = document.querySelector('[data-farm-list]');
   // Offline fallback first: hand-drawn outline, not to scale. Upgraded to OneMap below when Leaflet loads.
   map.innerHTML = `
-  <svg viewBox="0 0 600 320" role="img" aria-label="Map of Singapore with partner farms">
+  <svg viewBox="0 0 600 320" role="group" aria-label="Map of illustrative Singapore farm listings">
     <path class="island" d="M34 168 C40 140 70 120 100 104 C130 86 160 66 196 58 C226 50 250 40 276 46 C300 52 318 66 344 70 C380 74 410 68 446 76 C486 84 520 104 548 128 C566 144 572 166 556 182 C536 198 500 200 470 206 C440 212 420 232 388 246 C352 262 314 276 276 274 C240 272 214 256 186 246 C150 234 116 236 86 226 C58 216 30 198 34 168 Z"/>
     <path class="island" d="M488 60 C504 54 528 56 540 64 C536 74 512 76 494 72 Z"/>
     <path class="island" d="M560 92 C572 86 588 90 590 102 C584 112 568 110 560 104 Z"/>
-    <text x="290" y="180" fill="rgba(238,243,236,.25)" font-family="Manrope" font-weight="700" font-size="14" letter-spacing="6" text-anchor="middle">SINGAPORE</text>
+    <text x="290" y="180" fill="rgba(21,128,61,.26)" font-family="Plus Jakarta Sans, sans-serif" font-weight="700" font-size="14" letter-spacing="6" text-anchor="middle">SINGAPORE</text>
     ${FARMS.map(f => `<g ${pinAttrs(f)}>
       <circle class="ring" cx="${f.x}" cy="${f.y}" r="8"/><circle class="dot" cx="${f.x}" cy="${f.y}" r="7"/></g>`).join('')}
   </svg>`;
@@ -363,7 +421,12 @@ function initMap() {
     </button>`).join('');
   let lmap = null;
   const select = (id, pan) => {
-    document.querySelectorAll('[data-id]').forEach(el => el.classList.toggle('active', el.dataset.id === id));
+    document.querySelectorAll('.pin, .farm-item').forEach(el => {
+      const active = el.dataset.id === id;
+      el.classList.toggle('active', active);
+      el.setAttribute('aria-pressed', active);
+    });
+    map.dispatchEvent(new CustomEvent('farmselect', { detail: id }));
     const f = FARMS.find(x => x.id === id);
     if (lmap && pan) lmap.panTo([f.lat, f.lng]);
   };
@@ -378,7 +441,7 @@ function initMap() {
   loadLeaflet().then(ok => {
     if (!ok) return;
     const active = (document.querySelector('.farm-item.active') || {}).dataset?.id || FARMS[0].id;
-    map.innerHTML = '<div class="leaflet-host" role="region" aria-label="Map of Singapore with partner farms"></div>';
+    map.innerHTML = '<div class="leaflet-host" role="region" aria-label="Map of illustrative Singapore farm listings"></div>';
     map.classList.add('live');
     const sg = L.latLngBounds([1.144, 103.535], [1.494, 104.502]);
     lmap = L.map(map.firstElementChild, { scrollWheelZoom: false, maxBounds: sg, minZoom: 11, maxZoom: 18 });
@@ -430,6 +493,74 @@ async function requestAI(payload) {
   return data;
 }
 
+function localBotReply(question, context = {}, language = 'en') {
+  const q = String(question || '').toLowerCase();
+  const has = (...terms) => terms.some(t => q.includes(t));
+  const summary = typeof context?.summary === 'string' ? context.summary.trim() : '';
+
+  if (language === 'zh') {
+    if (has('price', 'plan', 'starter', 'growth', 'standard', '价格', '配套', '费用')) {
+      return '**农场方案：**\n• **Starter** — S$29/月（前 3 个月）\n• **Standard** — S$44/月（年付 S$39/月）\n• **Growth** — S$59/月（年付 S$49/月）\n\n消费者完全**免费**下单。';
+    }
+    if (has('tree', 'water', 'reward', '浇水', '树', '奖励')) {
+      return '**种植树奖励：** 每笔订单 +30 水滴，每日签到 +5 水滴，成功邀请好友 +50 水滴。种满即可解锁免费新鲜蔬菜盒。';
+    }
+    if (has('order', 'shop', 'buy', '下单', '购买', '菜篮')) {
+      return '通过 **WhatsApp AI 客服** 直接询问农场今日采摘并获取 PayNow 二维码，或前往商店直接选购本地农场蔬菜。';
+    }
+    if (summary && has('stock', 'sales', 'summary', 'portal', '库存', '订单')) {
+      return `**当前后台摘要：**\n${summary}`;
+    }
+    return '**EverCrop** 全天候自动回复农场 WhatsApp 询价、同步实时库存并发送 PayNow 收款码，让消费者以农场直售价购买本地鲜蔬。';
+  }
+
+  if (language === 'ms') {
+    if (has('price', 'plan', 'harga', 'pelan', 'starter', 'standard', 'growth')) {
+      return '**Pelan untuk ladang:**\n• **Starter** — S$29/bln (3 bulan pengenalan)\n• **Standard** — S$44/bln (atau S$39/bln tahunan)\n• **Growth** — S$59/bln (atau S$49/bln tahunan)\n\nPembeli menggunakan EverCrop secara **percuma**.';
+    }
+    if (has('tree', 'water', 'reward', 'pokok', 'air', 'ganjaran')) {
+      return '**Ganjaran Pokok:** +30 air setiap pesanan, +5 daftar masuk harian, +50 setiap rujukan rakan. Pokok matang membuka kotak hasil percuma.';
+    }
+    if (summary && has('stock', 'order', 'stok', 'pesanan', 'portal')) {
+      return `**Ringkasan portal semasa:**\n${summary}`;
+    }
+    return '**EverCrop** mengautomasikan balas WhatsApp ladang 24/7, menyegerakkan stok terus dan menghantar kod PayNow supaya pembeli dapat harga terus dari ladang.';
+  }
+
+  if (language === 'ta') {
+    if (has('price', 'plan', 'விலை', 'திட்டம்', 'starter', 'standard', 'growth')) {
+      return '**பண்ணை திட்டங்கள்:**\n• **Starter** — S$29/மாதம் (முதல் 3 மாதங்கள்)\n• **Standard** — S$44/மாதம் (ஆண்டுக்கு S$39/மாதம்)\n• **Growth** — S$59/மாதம் (ஆண்டுக்கு S$49/மாதம்)\n\nவாடிக்கையாளர்களுக்கு **இலவசம்**.';
+    }
+    if (has('tree', 'water', 'reward', 'மரம்', 'தண்ணீர்', 'பரிசு')) {
+      return '**மரப் பரிசு:** ஆர்டருக்கு +30 நீர், தினசரி +5 நீர், பரிந்துரைக்கு +50 நீர். முழுமையாக வளர்ந்த மரம் இலவச காய்கறி பெட்டியைத் தரும்.';
+    }
+    if (summary && has('stock', 'order', 'ஸ்டாக்', 'ஆர்டர்')) {
+      return `**தற்போதைய விவரம்:**\n${summary}`;
+    }
+    return '**EverCrop** WhatsApp ஆர்டர்கள், நேரடி ஸ்டாக் மற்றும் PayNow கட்டணத்தை 24/7 தானியக்கமாக்குகிறது.';
+  }
+
+  if (summary && has('my ', 'dashboard', 'portal', 'summary', 'current stock', 'pending', 'how many')) {
+    return `**Here’s your current portal snapshot:**\n${summary}`;
+  }
+  if (has('whatsapp', 'ai ', 'ai sales', 'automate', 'automation', 'how it works', 'how does', 'desk', 'concierge')) {
+    return '**EverCrop AI Sales Desk** runs 24/7 on WhatsApp for partner farms:\n• Replies instantly with today’s freshly harvested produce and pack prices\n• Syncs live farm stock as customers place orders (preventing overselling)\n• Sends an instant **PayNow QR** checkout in under 30 seconds with 0% middleman markup';
+  }
+  if (has('price', 'pricing', 'plan', 'cost', 'fee', 'starter', 'standard', 'growth', 'annual', 'month')) {
+    return '**Farm plans (0% commission):**\n• **Starter** — S$29/month for the first 3 months (AI WhatsApp desk & stock sync)\n• **Standard** — S$44/month (or **S$39/mo** billed annually, broadcast alerts & 750 orders/mo)\n• **Growth** — S$59/month (or **S$49/mo** billed annually, unlimited orders, insights & farm map listing)\n\nShoppers always browse and order **for free**.';
+  }
+  if (has('tree', 'reward', 'water', 'watering', 'free box', 'referral', 'point')) {
+    return '**Tree Rewards** lets shoppers grow a digital tree with every local harvest order:\n• **+30 water** per completed farm order\n• **+5 water** on daily check-in\n• **+50 water** for each referred friend\nReach full bloom to unlock a **free Harvest Box** reward.';
+  }
+  if (has('order', 'shop', 'buy', 'produce', 'harvest', 'box', 'fresh', 'deliver', 'pickup', 'paynow')) {
+    return '**Two ways to buy direct from Singapore farms:**\n1. **WhatsApp AI chat** — Ask a farm what was harvested today and get a live PayNow QR in seconds.\n2. **Direct Storefront** — Browse greens (often up to 30% below supermarket retail) or build a Harvest Box for self-pickup or islandwide delivery.';
+  }
+  if (has('join', 'register', 'sign up', 'onboard', 'become a farm', 'partner', 'demo', 'login', 'contact', 'email')) {
+    return 'Farms can go live in under 10 minutes: head to **Register**, pick the **Farm** role, and add your daily cuts.\nWant to preview first? Open **Log in** and click **Demo Farm** or **Demo Shopper**, or email **soleaf.co@gmail.com**.';
+  }
+  return 'I can help with **EverCrop AI WhatsApp sales**, **farm pricing plans** (from S$29/mo), **ordering farm-fresh produce**, and **Tree Rewards**. Tap a topic below or ask a question.';
+}
+
 async function getAIReply(messages, context) {
   const { answer } = await requestAI({ messages, ...context });
   if (typeof answer !== 'string') throw new Error('AI chat returned no answer.');
@@ -439,17 +570,16 @@ async function getAIReply(messages, context) {
 function initBot() {
   if (!document.querySelector('.header')) return;
   mountBot({
-    status: 'AI assistant',
-    quick: ['How do I order?', 'Farm pricing', 'Tree rewards', 'Join as a farm'],
-    greeting: "Hi! I'm the EverCrop assistant. Ask me about ordering, farm plans or tree rewards."
+    quick: ['How AI sales work', 'Farm pricing', 'How to order produce', 'Tree rewards'],
+    greeting: "Hi! I'm the **EverCrop AI Assistant**. Ask how WhatsApp sales automation works for farms, or how shoppers buy local harvests."
   });
 }
 
 const BOT_LABELS = {
-  en: { status: 'AI assistant', input: 'Your message', open: 'Open chat assistant', close: 'Close chat', send: 'Send', wait: 'Waiting for reply', error: 'I couldn’t reply just now. Please try again.' },
-  zh: { status: 'AI 助手', input: '你的消息', open: '打开聊天助手', close: '关闭聊天', send: '发送', wait: '正在等待回复', error: '暂时无法回复。请重试。' },
-  ms: { status: 'Pembantu AI', input: 'Mesej anda', open: 'Buka pembantu sembang', close: 'Tutup sembang', send: 'Hantar', wait: 'Menunggu jawapan', error: 'Saya tidak dapat menjawab sekarang. Sila cuba lagi.' },
-  ta: { status: 'AI உதவியாளர்', input: 'உங்கள் செய்தி', open: 'உரையாடல் உதவியாளரைத் திறக்கவும்', close: 'உரையாடலை மூடவும்', send: 'அனுப்பு', wait: 'பதிலுக்காகக் காத்திருக்கிறது', error: 'இப்போது பதிலளிக்க முடியவில்லை. மீண்டும் முயலவும்.' }
+  en: { status: 'Online · AI concierge', input: 'Ask about AI sales, pricing, or orders…', open: 'Open chat assistant', close: 'Close chat', reset: 'New chat', send: 'Send', wait: 'Thinking', error: 'I couldn’t reply just now. Please try again.' },
+  zh: { status: '在线 · AI 助手', input: '你的消息', open: '打开聊天助手', close: '关闭聊天', reset: '新对话', send: '发送', wait: '正在回复', error: '暂时无法回复。请重试。' },
+  ms: { status: 'Dalam talian · AI concierge', input: 'Mesej anda', open: 'Buka pembantu sembang', close: 'Tutup sembang', reset: 'Sembang baharu', send: 'Hantar', wait: 'Menunggu jawapan', error: 'Saya tidak dapat menjawab sekarang. Sila cuba lagi.' },
+  ta: { status: 'ஆன்லைன் · AI உதவியாளர்', input: 'உங்கள் செய்தி', open: 'உரையாடல் உதவியாளரைத் திறக்கவும்', close: 'உரையாடலை மூடவும்', reset: 'புதிய உரையாடல்', send: 'அனுப்பு', wait: 'பதிலுக்காகக் காத்திருக்கிறது', error: 'இப்போது பதிலளிக்க முடியவில்லை. மீண்டும் முயலவும்.' }
 };
 
 /* Floating chat widget, shared by the public site and both portals */
@@ -459,9 +589,12 @@ function mountBot({ title = 'EverCrop Assistant', placeholder = 'Ask a question�
     <button class="bot-launch" aria-label="Open chat assistant" aria-expanded="false">${icon('chat')}</button>
     <section class="bot" role="dialog" aria-label="${title}">
       <div class="bot-head">
-        <span class="wa-avatar">${icon('sprout')}</span>
-        <div><b>${title}</b><span data-bot-status></span></div>
-        <button class="bot-close" aria-label="Close chat">${icon('close')}</button>
+        <span class="bot-avatar" aria-hidden="true">${icon('sprout')}</span>
+        <div class="bot-head-copy"><b>${title}</b><span data-bot-status></span></div>
+        <div class="bot-head-actions">
+          <button type="button" class="bot-head-btn bot-reset" aria-label="New chat" title="New chat">${icon('reset')}</button>
+          <button type="button" class="bot-head-btn bot-close" aria-label="Close chat" title="Close">${icon('close')}</button>
+        </div>
       </div>
       <div class="bot-body" aria-live="polite"></div>
       <div class="bot-quick">${quick.map(q => `<button type="button">${q}</button>`).join('')}</div>
@@ -473,6 +606,7 @@ function mountBot({ title = 'EverCrop Assistant', placeholder = 'Ask a question�
   let conversationLanguage, localizedGreeting, labels;
   const input = form.elements.q;
   const send = form.querySelector('button');
+  const reset = panel.querySelector('.bot-reset');
   const close = panel.querySelector('.bot-close');
   const shortcuts = panel.querySelectorAll('.bot-quick button');
   const say = (content, from, format = 'text') => {
@@ -494,6 +628,11 @@ function mountBot({ title = 'EverCrop Assistant', placeholder = 'Ask a question�
     }
     body.appendChild(m); body.scrollTop = body.scrollHeight;
   };
+  const resetConversation = () => {
+    messages.length = 0;
+    body.replaceChildren();
+    if (localizedGreeting) say(localizedGreeting, 'in', 'ai');
+  };
   const syncLanguage = () => {
     const preference = getLanguage();
     const language = Object.hasOwn(BOT_LABELS, preference) ? preference : 'en';
@@ -504,15 +643,18 @@ function mountBot({ title = 'EverCrop Assistant', placeholder = 'Ask a question�
     localizedGreeting = intro;
     panel.lang = language;
     panel.querySelector('[data-bot-status]').textContent = labels.status;
-    input.placeholder = language === 'en' ? placeholder : labels.input;
+    input.placeholder = language === 'en' ? (placeholder === 'Ask a question…' ? labels.input : placeholder) : labels.input;
     input.setAttribute('aria-label', labels.input);
     send.setAttribute('aria-label', labels.send);
+    reset.setAttribute('aria-label', labels.reset);
+    reset.setAttribute('title', labels.reset);
     close.setAttribute('aria-label', labels.close);
+    close.setAttribute('title', labels.close);
     launch.setAttribute('aria-label', panel.classList.contains('open') ? labels.close : labels.open);
-    shortcuts.forEach((button, index) => { button.textContent = suggestions[index]; });
+    shortcuts.forEach((button, index) => { button.textContent = suggestions[index] || ''; });
     messages.length = 0;
     body.replaceChildren();
-    if (panel.classList.contains('open')) say(localizedGreeting, 'in');
+    if (panel.classList.contains('open')) say(localizedGreeting, 'in', 'ai');
   };
   const ask = async q => {
     q = q.trim();
@@ -531,7 +673,14 @@ function mountBot({ title = 'EverCrop Assistant', placeholder = 'Ask a question�
     body.scrollTop = body.scrollHeight;
     try {
       const question = { role: 'user', content: q };
-      const answer = await getAIReply([...messages, question], { ...getContext?.(), language });
+      const ctx = getContext?.() || {};
+      let answer;
+      try {
+        answer = await getAIReply([...messages, question], { ...ctx, language });
+      } catch (err) {
+        if (err?.message === 'AI chat is busy. Please try again shortly.') throw err;
+        answer = localBotReply(q, ctx, language);
+      }
       if (!t.isConnected) return;
       messages.push(question, { role: 'assistant', content: answer });
       if (messages.length > 8) messages.splice(0, 2);
@@ -555,11 +704,12 @@ function mountBot({ title = 'EverCrop Assistant', placeholder = 'Ask a question�
     launch.setAttribute('aria-label', open ? labels.close : labels.open);
     launch.innerHTML = icon(open ? 'close' : 'chat');
     if (open) {
-      if (!body.children.length) say(localizedGreeting, 'in');
+      if (!body.children.length) say(localizedGreeting, 'in', 'ai');
       input.focus();
     }
   };
   launch.addEventListener('click', () => toggle(!panel.classList.contains('open')));
+  reset.addEventListener('click', () => { resetConversation(); input.focus(); });
   close.addEventListener('click', () => { toggle(false); launch.focus(); });
   shortcuts.forEach(button => button.addEventListener('click', () => ask(button.textContent)));
   form.addEventListener('submit', e => { e.preventDefault(); ask(input.value); });

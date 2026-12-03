@@ -4,27 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Farm Portal · EverCrop</title>
+  <link rel="preload" as="image" href="assets/farmer-whatsapp-harvest.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-portal="farm" hidden>
+  <a class="app-skip" href="#main-content">Skip to content</a>
   <div class="portal">
     <aside class="side">
       <a href="index.html" class="logo"><span class="logo-mark"><i data-i="sprout"></i></span>EverCrop</a>
-      <nav aria-label="Portal">
-        <a href="#overview"><i data-i="home"></i>Overview</a>
-        <a href="#orders"><i data-i="cart"></i>Orders</a>
-        <a href="#stock"><i data-i="box"></i>Stock</a>
-        <a href="#chatbot" hidden><i data-i="chat"></i>Chatbot</a>
-        <a href="#insights"><i data-i="chart"></i>Insights</a>
-        <a href="#promotions"><i data-i="tag"></i>Promotions</a>
-        <a href="#settings"><i data-i="settings"></i>Settings</a>
+      <nav aria-label="Farm workspace">
+        <p class="nav-group">Operations</p>
+        <a href="#overview" data-short="Overview"><i data-i="home"></i>Overview</a>
+        <a href="#orders" data-short="Orders"><i data-i="cart"></i>Orders</a>
+        <a href="#stock" data-short="Stock"><i data-i="box"></i>Harvest &amp; Inventory</a>
+        <p class="nav-group">Sales &amp; growth</p>
+        <a href="#chatbot" data-short="Assistant"><i data-i="chat"></i>AI Sales Assistant</a>
+        <a href="#promotions" data-short="Promos"><i data-i="tag"></i>Promotions</a>
+        <a href="#insights" data-short="Insights"><i data-i="chart"></i>Sales Insights</a>
+        <p class="nav-group">Account</p>
+        <a href="#settings" data-short="Settings"><i data-i="settings"></i>Settings</a>
       </nav>
       <div class="side-card">
-        <div><b>Starter plan</b><span>74 of 90 days left</span></div>
+        <div class="side-card-head"><b>Starter plan</b><span>74 / 90 days</span></div>
         <div class="meter"><i style="width:82%"></i></div>
-        <a href="farms.html#pricing" class="btn btn-primary btn-sm btn-block">Upgrade to Growth</a>
+        <a href="farms.html#pricing" class="btn btn-primary btn-xs btn-block">Upgrade to Growth</a>
       </div>
       <div data-user-menu></div>
     </aside>
@@ -35,25 +40,63 @@
         <div data-user-menu></div>
       </div>
 
-      <main class="main">
+      <main class="main" id="main-content" tabindex="-1">
         <!-- Overview -->
         <section class="view" data-view="overview">
-          <div class="main-head">
-            <div>
-              <h1>Good morning, <span data-user-first></span></h1>
-              <p><span data-farm-name></span> · Starter plan, 74 days left</p>
+          <div class="shop-hero-banner farm-hero-banner">
+            <div class="shop-hero-media" aria-hidden="true">
+              <img src="assets/farmer-whatsapp-harvest.webp" alt="">
             </div>
-            <a class="btn btn-primary btn-sm" href="#promotions"><i data-i="megaphone"></i>Draft harvest alert</a>
+            <div class="shop-hero-content">
+              <div class="farm-hero-badges">
+                <span class="eyebrow-pill"><i data-i="sprout"></i> <span data-farm-name>Farm Workspace</span></span>
+                <span class="badge ok live" data-bot-badge>Online</span>
+              </div>
+              <h1>Manage your <span class="accent-green">daily harvest desk.</span></h1>
+              <p class="lead">Welcome back, <span data-user-first></span>. Track incoming WhatsApp orders, adjust live stock, and dispatch harvest alerts with 0% commission.</p>
+              <div class="hero-actions">
+                <a class="btn btn-accent" href="#promotions"><i data-i="megaphone"></i>Draft harvest alert</a>
+                <a class="btn shop-hero-ghost" href="#stock"><i data-i="box"></i>Update harvest stock</a>
+              </div>
+            </div>
           </div>
+
           <div class="stats">
-            <div class="card stat"><span>Orders this week</span><strong>128</strong><em>+24%</em></div>
-            <div class="card stat"><span>Revenue</span><strong>$2,940</strong><em>+18%</em></div>
-            <div class="card stat"><span>Chats handled by AI</span><strong>96%</strong><em>412 messages</em></div>
-            <div class="card stat"><span>Repeat customers</span><strong>63%</strong><em>Tree game active</em></div>
+            <a href="#orders" class="card stat shop-stat-link highlight">
+              <span>Recorded revenue</span>
+              <strong data-kpi-revenue>S$0.00</strong>
+              <em>Paid, delivering or completed</em>
+            </a>
+            <a href="#orders" class="card stat shop-stat-link">
+              <span>Incoming orders</span>
+              <strong data-kpi-new>0</strong>
+              <em>Ready to review &amp; confirm</em>
+            </a>
+            <a href="#orders" class="card stat shop-stat-link">
+              <span>Pending fulfilment</span>
+              <strong data-kpi-fulfilment>0</strong>
+              <em>Paid or in transit</em>
+            </a>
+            <a href="#stock" class="card stat shop-stat-link">
+              <span>Available produce</span>
+              <strong data-kpi-stock>0</strong>
+              <em>Listed packs synced to AI</em>
+            </a>
           </div>
+
+          <section class="card panel">
+            <div class="panel-head">
+              <div><h2>Needs attention</h2><small class="shop-panel-sub">Quick actions to keep orders and stock flowing smoothly</small></div>
+            </div>
+            <ul class="attention-list" data-attention></ul>
+          </section>
+
           <div class="grid-2">
             <section class="card panel">
-              <div class="panel-head"><h2>Recent orders</h2><a href="#orders">View all</a></div>
+              <div class="panel-head">
+                <div><h2>Recent orders</h2><small class="shop-panel-sub">Latest WhatsApp and portal checkouts</small></div>
+                <a href="#orders" class="shop-link-pill">View all <i data-i="arrow"></i></a>
+              </div>
               <div class="table-scroll">
                 <table class="table">
                   <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
@@ -62,18 +105,28 @@
               </div>
             </section>
             <section class="card panel bar-chart">
-              <div class="panel-head"><h2>Orders by day</h2></div>
+              <div class="panel-head">
+                <div><h2>Orders by day</h2><small class="shop-panel-sub">Weekly order pace</small></div>
+                <span class="badge go">Sample trend</span>
+              </div>
               <div class="bars" data-bars></div>
             </section>
           </div>
+
           <div class="grid-2">
             <section class="card panel">
-              <div class="panel-head"><h2>Chatbot activity</h2><span class="badge ok" data-bot-badge>Online</span></div>
+              <div class="panel-head">
+                <div><h2>Assistant activity</h2><small class="shop-panel-sub">Automated shopper replies &amp; reminders</small></div>
+                <a href="#chatbot" class="shop-link-pill">Open AI desk <i data-i="arrow"></i></a>
+              </div>
               <div class="chat-feed" data-chats></div>
             </section>
             <section class="card panel">
-              <div class="panel-head"><h2>This week's harvest</h2><a href="#stock">Edit stock</a></div>
-              <div style="display:grid;gap:16px" data-harvest></div>
+              <div class="panel-head">
+                <div><h2>This week's harvest</h2><small class="shop-panel-sub">Live inventory synced to chat &amp; storefront</small></div>
+                <a href="#stock" class="shop-link-pill">Edit stock <i data-i="arrow"></i></a>
+              </div>
+              <div style="display:grid;gap:14px" data-harvest></div>
             </section>
           </div>
         </section>
@@ -83,13 +136,14 @@
           <div class="main-head">
             <div>
               <h1>Orders</h1>
-              <p>Every order from WhatsApp and the portal, in one place.</p>
+              <p>WhatsApp and portal orders in one unified fulfilment queue.</p>
             </div>
+            <a href="#chatbot" class="btn btn-ghost btn-sm"><i data-i="chat"></i>AI Sales Assistant</a>
           </div>
           <div class="stats three">
-            <div class="card stat"><span>New orders</span><strong data-o-new>0</strong><em>Waiting for you to confirm</em></div>
-            <div class="card stat"><span>Awaiting payment</span><strong data-o-unpaid>$0.00</strong><em>PayNow reminders sent</em></div>
-            <div class="card stat"><span>Revenue this week</span><strong data-o-revenue>$0.00</strong><em>Across all orders</em></div>
+            <div class="card stat"><span>New orders</span><strong data-o-new>0</strong><em>Waiting for confirmation</em></div>
+            <div class="card stat"><span>Awaiting payment</span><strong data-o-unpaid>S$0.00</strong><em>PayNow requests pending</em></div>
+            <div class="card stat highlight"><span>Total order value</span><strong data-o-revenue>S$0.00</strong><em>Across all order statuses</em></div>
           </div>
           <section class="card panel">
             <div class="order-tools">
@@ -98,7 +152,7 @@
             </div>
             <div class="table-scroll">
               <table class="table">
-                <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Channel</th><th>Items</th><th>Total</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Channel</th><th>Items</th><th>Total</th><th>Payment</th><th>Fulfilment</th><th>Next action</th></tr></thead>
                 <tbody data-orders></tbody>
               </table>
             </div>
@@ -106,20 +160,32 @@
           </section>
         </section>
 
+        <dialog class="card order-dialog" data-order-detail aria-labelledby="order-detail-title">
+          <div class="order-dialog-head">
+            <div>
+              <span class="order-dialog-kicker" data-order-detail-kicker>Order</span>
+              <h2 id="order-detail-title" data-order-detail-customer>Order details</h2>
+              <p class="order-dialog-meta" data-order-detail-meta></p>
+            </div>
+            <form method="dialog"><button class="dialog-close" aria-label="Close order details"><i data-i="close"></i></button></form>
+          </div>
+          <div class="order-dialog-body" data-order-detail-body></div>
+        </dialog>
+
         <!-- Stock -->
         <section class="view" data-view="stock" hidden>
           <div class="main-head">
             <div>
-              <h1>Stock</h1>
-              <p>What the chatbot can sell this week. Changes save automatically.</p>
+              <h1>Harvest &amp; Inventory</h1>
+              <p>Listed packs sync directly to your WhatsApp AI assistant and the shopper market.</p>
             </div>
             <button type="button" class="btn btn-primary btn-sm" data-add-toggle aria-expanded="false"><i data-i="sprout"></i>Add item</button>
           </div>
           <div class="stats">
-            <div class="card stat"><span>Items on sale</span><strong data-s-listed>0</strong><em>Visible to the chatbot</em></div>
+            <div class="card stat"><span>Items on sale</span><strong data-s-listed>0</strong><em>Visible to shoppers</em></div>
             <div class="card stat"><span>Packs in stock</span><strong data-s-packs>0</strong><em>Across items on sale</em></div>
             <div class="card stat"><span>Low stock</span><strong data-s-low>0</strong><em>Under 10 packs left</em></div>
-            <div class="card stat"><span>Stock value</span><strong data-s-value>$0.00</strong><em>At current prices</em></div>
+            <div class="card stat highlight"><span>Stock value</span><strong data-s-value>S$0.00</strong><em>At current farm prices</em></div>
           </div>
           <form class="card panel add-item" data-add-item novalidate hidden>
             <div class="panel-head"><h2>Add an item</h2></div>
@@ -150,27 +216,29 @@
               <button type="button" class="btn btn-ghost btn-sm" data-add-cancel>Cancel</button>
             </div>
           </form>
-          <div class="stock-tools">
-            <label class="search"><i data-i="search"></i><input type="search" placeholder="Search produce" aria-label="Search produce" data-s-search></label>
-            <label class="status-select"><select data-s-status aria-label="Filter stock"></select></label>
-          </div>
-          <div class="stock-grid" data-stock></div>
-          <p class="cart-empty" data-s-empty hidden>No items match. Try another filter.</p>
+          <section class="card panel" style="gap:14px">
+            <div class="stock-tools">
+              <label class="search"><i data-i="search"></i><input type="search" placeholder="Search produce" aria-label="Search produce" data-s-search></label>
+              <label class="status-select"><select data-s-status aria-label="Filter stock"></select></label>
+            </div>
+            <div class="stock-grid" data-stock></div>
+            <p class="cart-empty" data-s-empty hidden>No items match. Try another filter.</p>
+          </section>
         </section>
 
         <!-- Chatbot -->
         <section class="view" data-view="chatbot" hidden>
           <div class="main-head">
             <div>
-              <h1>Chatbot</h1>
-              <p>Set how your AI assistant greets and serves customers on WhatsApp.</p>
+              <h1>AI Sales Assistant</h1>
+              <p>Configure 24/7 WhatsApp replies, PayNow links, and live conversation simulator.</p>
             </div>
           </div>
           <div class="grid-2 bot-layout">
             <form class="card panel" data-bot-form novalidate>
               <div class="panel-head"><h2>Assistant settings</h2></div>
               <div class="toggle-list">
-                <label class="toggle-row"><span class="icon-box"><i data-i="bolt"></i></span><div><b>Assistant online</b><span>Replies to customers automatically</span></div><input type="checkbox" class="switch" name="online"></label>
+                <label class="toggle-row"><span class="icon-box"><i data-i="bolt"></i></span><div><b>Assistant online</b><span>Show automatic replies in the preview</span></div><input type="checkbox" class="switch" name="online"></label>
                 <label class="toggle-row"><span class="icon-box"><i data-i="pin"></i></span><div><b>Allow farm pickup</b><span>Offer self-collection at checkout</span></div><input type="checkbox" class="switch" name="pickup"></label>
               </div>
               <div class="field">
@@ -200,7 +268,7 @@
               <button type="submit" class="btn btn-primary" style="justify-self:start">Save settings</button>
             </form>
             <section class="card panel bot-preview">
-              <div class="panel-head"><h2>Live preview</h2><span class="badge ok" data-preview-badge>Online</span></div>
+              <div class="panel-head"><h2>Conversation simulator</h2><span class="badge ok" data-preview-badge>Online</span></div>
               <div class="phone sm">
                 <div class="phone-screen">
                   <div class="wa-top">
@@ -214,8 +282,9 @@
             </section>
           </div>
           <section class="card panel">
-            <div class="panel-head"><h2>Recent conversations</h2></div>
+            <div class="panel-head"><h2>Recent conversations</h2><span class="badge go">Sample activity</span></div>
             <div class="chat-feed" data-chats-all></div>
+            <details class="assistant-escalation"><summary>Preview a handoff to farm staff</summary><p>Shopper asks whether a specific crop is safe for an allergy. The assistant marks the enquiry for review and asks the shopper to wait for confirmation from the farm.</p><span class="badge wait">Sample · Human review</span></details>
           </section>
         </section>
 
@@ -223,24 +292,24 @@
         <section class="view" data-view="insights" hidden>
           <div class="main-head">
             <div>
-              <h1>Insights</h1>
-              <p>How your farm is selling over the last 30 days.</p>
+              <h1>Sales Insights</h1>
+              <p>Revenue velocity, repeat buyers, and channel performance over the last 30 days.</p>
             </div>
           </div>
           <div class="stats">
-            <div class="card stat"><span>Revenue (30 days)</span><strong>$9,650</strong><em>+21% vs last month</em></div>
-            <div class="card stat"><span>Average order</span><strong data-i-aov>$0.00</strong><em>Per order</em></div>
+            <div class="card stat highlight"><span>Revenue (30 days)</span><strong>S$9,650</strong><em>+21% vs last month</em></div>
+            <div class="card stat"><span>Average order</span><strong data-i-aov>S$0.00</strong><em>Per order</em></div>
             <div class="card stat"><span>Repeat customers</span><strong>63%</strong><em>Ordered 2+ times</em></div>
             <div class="card stat"><span>New customers</span><strong>38</strong><em>This month</em></div>
           </div>
           <div class="grid-2">
             <section class="card panel bar-chart">
-              <div class="panel-head"><h2>Revenue by week</h2></div>
+              <div class="panel-head"><h2>Revenue by week</h2><span class="badge go">Sample trend</span></div>
               <div class="bars" data-i-weeks></div>
             </section>
             <section class="card panel">
-              <div class="panel-head"><h2>Top products</h2><a href="#stock">Manage stock</a></div>
-              <div style="display:grid;gap:16px" data-i-top></div>
+              <div class="panel-head"><h2>Top products</h2><a href="#stock" class="shop-link-pill">Manage stock <i data-i="arrow"></i></a></div>
+              <div style="display:grid;gap:14px" data-i-top></div>
             </section>
           </div>
           <div class="grid-2">
@@ -257,12 +326,18 @@
           </div>
         </section>
 
+        <!-- Promotions -->
         <section class="view" data-view="promotions" hidden>
-          <div class="main-head"><div><h1>Promotions</h1><p>Manage discount codes and draft WhatsApp messages for your farm.</p></div></div>
+          <div class="main-head">
+            <div>
+              <h1>Promotions</h1>
+              <p>Create discount codes and broadcast fresh harvest alerts directly to shoppers.</p>
+            </div>
+          </div>
           <div class="grid-2 promotions-grid">
             <section class="card panel">
               <div class="panel-head"><h2>Promo codes</h2></div>
-              <p class="muted">Codes are saved in this browser for your farm. Apply discounts when taking orders.</p>
+              <p class="muted" style="font-size:13.5px">Codes save locally for your farm and can be attached straight to a campaign alert.</p>
               <form class="promo-form" data-promo-form>
                 <div class="field">
                   <label for="promo-code">Code</label>
@@ -330,7 +405,7 @@
           <div class="main-head">
             <div>
               <h1>Settings</h1>
-              <p>Manage your farm profile and notifications.</p>
+              <p>Manage your farm profile, location tag, and order alerts.</p>
             </div>
           </div>
           <div class="grid-2 settings">
@@ -397,7 +472,7 @@
                 </div>
               </div>
               <div class="pref-group" role="group" aria-label="Notifications">
-                <div class="pref-label"><b>Notifications</b><span>Choose what we send you on WhatsApp</span></div>
+                <div class="pref-label"><b>Notifications</b><span>Manage your notification preferences</span></div>
                 <div class="toggle-list">
                   <label class="toggle-row"><span class="icon-box"><i data-i="cart"></i></span><div><b>New orders</b><span>The moment a customer orders</span></div><input type="checkbox" class="switch" name="neworder"></label>
                   <label class="toggle-row"><span class="icon-box"><i data-i="card"></i></span><div><b>Payments received</b><span>When a PayNow payment lands</span></div><input type="checkbox" class="switch" name="payment"></label>

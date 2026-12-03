@@ -5,25 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Create account · EverCrop</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="app-skip" href="#main-content">Skip to content</a>
   <div class="auth">
     <aside class="auth-side">
       <a href="index.html" class="logo"><span class="logo-mark"><i data-i="sprout"></i></span>EverCrop</a>
       <div class="quote">
-        <h2 class="h-lg">From farm <em class="serif">to you.</em></h2>
+        <h2 class="h-lg">From farm to you.</h2>
         <ul class="ticks">
-          <li>Farms sell direct with an AI WhatsApp chatbot</li>
-          <li>Shoppers pay farm prices, no middleman</li>
-          <li>Every order grows a tree that pays out real produce</li>
+          <li>AI WhatsApp sales desk for farms</li>
+          <li>Live local stock &amp; farm-gate prices</li>
+          <li>Grow a reward tree for a free produce box</li>
         </ul>
       </div>
       <p class="muted" style="font-size:13px">A SoLeaf product · Singapore</p>
     </aside>
 
-    <main class="auth-main">
+    <main class="auth-main" id="main-content" tabindex="-1">
       <form class="auth-form" data-form="register" novalidate>
         <header>
           <h1>Create account</h1>
@@ -56,7 +57,7 @@
             <span class="err"></span>
           </div>
           <div class="field">
-            <label for="confirm">Confirm</label>
+            <label for="confirm">Confirm password</label>
             <input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
             <span class="err"></span>
           </div>

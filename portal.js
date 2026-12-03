@@ -34,13 +34,13 @@ function fillUser(user) {
 
 /* Mobile: the sidebar is hidden, so mirror its links in a bottom tab bar */
 function buildTabbar() {
-  const links = [...document.querySelectorAll('.side nav a:not([hidden])')];
+  const links = [...document.querySelectorAll('.side nav a:not([hidden]):not([data-no-tabbar])')];
   if (!links.length) return;
   const bar = document.createElement('nav');
   bar.className = 'tabbar'; bar.setAttribute('aria-label', 'Portal');
   links.forEach(a => {
     const c = a.cloneNode(true);
-    c.innerHTML = `${a.querySelector('svg').outerHTML}<span>${a.textContent.trim().replace(/ farms$/, '')}</span>`;
+    c.innerHTML = `${a.querySelector('svg').outerHTML}<span>${a.dataset.short || a.textContent.trim().replace(/ farms$/, '')}</span>`;
     bar.appendChild(c);
   });
   document.body.appendChild(bar);
@@ -61,7 +61,7 @@ function renderUserMenu(user) {
 }
 
 /* ---------- Shared portal helpers ---------- */
-const money = n => '$' + n.toFixed(2);
+const money = n => 'S$' + n.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const LANGS = { en: 'English', zh: '中文', ms: 'Bahasa Melayu', ta: 'தமிழ்' };
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); // for user text placed in HTML
 
@@ -74,7 +74,12 @@ function initViews(fallback) {
     const matches = (v, route) => v.dataset.view === route || v.dataset.viewAlias === route;
     const view = !hiddenRoutes.has(want) && views.some(v => matches(v, want)) ? want : fallback;
     views.forEach(v => v.hidden = !matches(v, view));
-    document.querySelectorAll('.side nav a, .tabbar a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + view));
+    document.querySelectorAll('.side nav a, .tabbar a, [data-nav-settings]').forEach(a => {
+      const active = a.hash === '#' + view;
+      a.classList.toggle('active', active);
+      if (active) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
     scrollTo(0, 0);
   };
   addEventListener('hashchange', show);
@@ -167,6 +172,39 @@ function farm(user) {
   const itemList = o => o.items.map(i => `${esc(i.name)} × ${i.qty}`).join(', ');
   let oFilter = 'All', oQuery = '';
 
+  const paymentFor = { New: 'Due', 'Awaiting payment': 'Requested', Paid: 'Paid', Delivering: 'Paid', Completed: 'Paid' };
+  const fulfilmentFor = { New: 'To confirm', 'Awaiting payment': 'On hold', Paid: 'To fulfil', Delivering: 'In transit', Completed: 'Completed' };
+  const orderDialog = $('[data-order-detail]');
+  function openOrderModal(order) {
+    $('[data-order-detail-kicker]').textContent = `Order ${order.id}`;
+    $('[data-order-detail-customer]').textContent = order.customer;
+    $('[data-order-detail-meta]').innerHTML = `${esc(order.date)} · via <span class="badge ${order.channel === 'WhatsApp' ? 'ok' : 'go'}">${esc(order.channel)}</span>`;
+    const nextAction = NEXT[order.status];
+    $('[data-order-detail-body]').innerHTML = `
+      <div class="order-modal-status">
+        <div><span>Order status</span>${badge(order.status)}</div>
+        <div><span>Payment</span><span class="badge ${paymentFor[order.status] === 'Paid' ? 'ok' : 'wait'}">${paymentFor[order.status]}</span></div>
+        <div><span>Fulfilment</span><span class="badge ${BADGE[order.status]}">${fulfilmentFor[order.status]}</span></div>
+      </div>
+      <div class="order-modal-card">
+        <div class="order-modal-sub">Items ordered</div>
+        <ul class="order-modal-items">
+          ${order.items.map(i => `<li>
+            <div><b>${esc(i.name)}</b><small>${i.qty} × ${money(i.price)}</small></div>
+            <strong>${money(i.qty * i.price)}</strong>
+          </li>`).join('')}
+        </ul>
+        <div class="order-modal-total">
+          <span>Order total <small>(0% fee kept)</small></span>
+          <strong>${money(total(order))}</strong>
+        </div>
+      </div>
+      <div class="order-modal-actions">
+        <button type="button" class="btn btn-ghost btn-sm" data-modal-close>Close</button>
+        ${nextAction ? `<button type="button" class="btn btn-primary btn-sm" data-modal-advance="${esc(order.id)}">${nextAction[0]}</button>` : ''}
+      </div>`;
+    if (!orderDialog.open) orderDialog.showModal();
+  }
   function renderOrders() {
     const count = s => orders.filter(o => o.status === s).length;
     $('[data-o-new]').textContent = count('New');
@@ -178,15 +216,35 @@ function farm(user) {
     const list = orders.filter(o => (oFilter === 'All' || o.status === oFilter) && (o.customer + o.id).toLowerCase().includes(oQuery));
     $('[data-o-empty]').hidden = list.length > 0;
     $('[data-orders]').innerHTML = list.map(o => `<tr>
-      <td>${o.id}</td><td>${o.date}</td><td>${esc(o.customer)}</td><td>${o.channel}</td>
-      <td class="wrap">${itemList(o)}</td><td>${money(total(o))}</td><td>${badge(o.status)}</td>
+      <td><button type="button" class="order-link" data-order="${esc(o.id)}">${esc(o.id)}</button></td><td>${o.date}</td><td>${esc(o.customer)}</td><td><span class="badge ${o.channel === 'WhatsApp' ? 'ok' : 'go'}">${esc(o.channel)}</span></td>
+      <td class="wrap">${itemList(o)}</td><td>${money(total(o))}</td><td><span class="badge ${paymentFor[o.status] === 'Paid' ? 'ok' : 'wait'}">${paymentFor[o.status]}</span></td><td><span class="badge ${BADGE[o.status]}">${fulfilmentFor[o.status]}</span></td>
       <td>${NEXT[o.status] ? `<button type="button" class="btn btn-ghost btn-xs" data-advance="${o.id}">${NEXT[o.status][0]}</button>` : ''}</td></tr>`).join('');
   }
   $('[data-orders]').addEventListener('click', e => {
+    const details = e.target.closest('[data-order]');
+    if (details) {
+      const order = orders.find(o => o.id === details.dataset.order);
+      if (order) openOrderModal(order);
+      return;
+    }
     const b = e.target.closest('[data-advance]'); if (!b) return;
     const o = orders.find(x => x.id === b.dataset.advance);
     o.status = NEXT[o.status][1];
     saveOrders(); renderOrders(); renderOverview();
+    toast(`${o.id} is now ${o.status}`);
+  });
+  orderDialog.addEventListener('click', e => {
+    if (e.target === orderDialog || e.target.closest('[data-modal-close]')) {
+      orderDialog.close();
+      return;
+    }
+    const adv = e.target.closest('[data-modal-advance]');
+    if (!adv) return;
+    const o = orders.find(x => x.id === adv.dataset.modalAdvance);
+    if (!o || !NEXT[o.status]) return;
+    o.status = NEXT[o.status][1];
+    saveOrders(); renderOrders(); renderOverview();
+    openOrderModal(o);
     toast(`${o.id} is now ${o.status}`);
   });
   $('[data-o-status]').addEventListener('change', e => { oFilter = e.target.value; renderOrders(); });
@@ -194,6 +252,7 @@ function farm(user) {
 
   /* ---------- Stock ---------- */
   const LOW = 10;
+  const stockPhotos = { kailan: '0% 0%', bayam: '33.333% 0%', xbc: '66.667% 0%', tomato: '33.333% 50%' };
   let sFilter = 'All', sQuery = '';
   const afterStockChange = msg => { saveStock(); renderStock(); renderOverview(); renderPreview(); renderInsights(); if (msg) toast(msg); };
 
@@ -212,7 +271,10 @@ function farm(user) {
       const all = s.sold + s.stock, n = esc(s.name);
       return `<article class="stock-card${s.listed ? '' : ' is-hidden'}">
         <div class="sc-head">
-          <div><b>${n}</b><span>${esc(s.pack)} pack</span></div>
+          <div class="stock-identity">
+            ${stockPhotos[s.id] ? `<span class="crop-art stock-thumb" style="background-position:${stockPhotos[s.id]}" aria-hidden="true"></span>` : `<span class="icon-box stock-thumb">${icon('leaf')}</span>`}
+            <div><b>${n}</b><span>${esc(s.pack)} pack</span></div>
+          </div>
           <input type="checkbox" class="switch" ${s.listed ? 'checked' : ''} data-id="${s.id}" data-field="listed" aria-label="Sell ${n} on the chatbot">
         </div>
         <div class="sc-tags">
@@ -295,7 +357,7 @@ function farm(user) {
     else {
       const m = msg('in', bf.greeting.value.trim() || 'Hi! Here\'s what we harvested today:');
       const chips = document.createElement('div'); chips.className = 'chips';
-      stock.filter(s => s.listed).slice(0, 4).forEach(s => { const c = document.createElement('span'); c.textContent = `${s.name} ${money(s.price)}`; chips.appendChild(c); });
+      stock.filter(s => s.listed && s.stock > 0).slice(0, 4).forEach(s => { const c = document.createElement('span'); c.textContent = `${s.name} ${money(s.price)}`; chips.appendChild(c); });
       m.appendChild(chips);
       const fee = Number(bf.fee.value) || 0;
       msg('in', `Delivery is ${fee ? money(fee) : 'free'}${bf.pickup.checked ? ', or pick up at the farm for free' : ''}. Just tell me what you'd like!`);
@@ -321,6 +383,25 @@ function farm(user) {
   /* ---------- Overview ---------- */
   const chatRow = ([n, p, t]) => `<div class="chat-row"><span class="av">${initials(n)}</span><div><b>${n}</b><p>${p}</p></div><small>${t}</small></div>`;
   function renderOverview() {
+    const paid = orders.filter(o => ['Paid', 'Delivering', 'Completed'].includes(o.status));
+    $('[data-kpi-revenue]').textContent = money(paid.reduce((sum, o) => sum + total(o), 0));
+    $('[data-kpi-new]').textContent = orders.filter(o => o.status === 'New').length;
+    $('[data-kpi-fulfilment]').textContent = paid.filter(o => o.status !== 'Completed').length;
+    $('[data-kpi-stock]').textContent = stock.filter(s => s.listed).reduce((sum, s) => sum + s.stock, 0);
+    const attention = [
+      ['orders', 'Orders awaiting payment', 'Review PayNow queue', 'card', orders.filter(o => o.status === 'Awaiting payment').length],
+      ['stock', 'Listed products low on stock', 'Restock farm packs', 'box', stock.filter(s => s.listed && s.stock < LOW).length],
+      ['chatbot', 'Recent assistant conversations', 'Open WhatsApp replies', 'chat', CHATS.length]
+    ];
+    $('[data-attention]').innerHTML = attention.map(([route, label, hint, ic, count]) =>
+      `<li><a href="#${route}">
+        <div class="att-top">
+          <span class="icon-box">${icon(ic)}</span>
+          <span class="badge ${route === 'chatbot' ? 'go' : count > 0 ? 'wait' : 'ok'}">${count}</span>
+        </div>
+        <div class="att-copy"><b>${label}</b><span>${hint}</span></div>
+      </a></li>`
+    ).join('');
     $('[data-recent-orders]').innerHTML = orders.slice(0, 5).map(o =>
       `<tr><td>${o.id}</td><td>${o.date}</td><td>${esc(o.customer)}</td><td>${money(total(o))}</td><td>${badge(o.status)}</td></tr>`).join('');
     $('[data-harvest]').innerHTML = stock.filter(s => s.listed).map(s => {
@@ -368,7 +449,7 @@ function farm(user) {
 
   function renderInsights() {
     renderChannels();
-    $('[data-i-aov]').textContent = money(orders.reduce((n, o) => n + total(o), 0) / orders.length);
+    $('[data-i-aov]').textContent = money(orders.length ? orders.reduce((n, o) => n + total(o), 0) / orders.length : 0);
     const top = [...stock].map(s => ({ ...s, rev: s.sold * s.price })).sort((a, b) => b.rev - a.rev).slice(0, 4);
     const max = Math.max(...top.map(s => s.rev), 1);
     $('[data-i-top]').innerHTML = top.map(s => `<div class="stock-row"><div><b>${esc(s.name)}</b><span>${money(s.rev)} · ${s.sold} sold</span></div><div class="meter"><i style="width:${s.rev / max * 100}%"></i></div></div>`).join('');
@@ -376,7 +457,7 @@ function farm(user) {
     $('[data-i-customers]').innerHTML = Object.entries(by).sort((a, b) => b[1].t - a[1].t).slice(0, 4)
       .map(([c, v]) => chatRow([esc(c), `${v.n} order${v.n > 1 ? 's' : ''}`, money(v.t)])).join('');
   }
-  $('[data-i-weeks]').innerHTML = bars([['Week 1', 1820], ['Week 2', 2310], ['Week 3', 2580], ['Week 4', 2940]], value => '$' + value.toLocaleString('en-SG'));
+  $('[data-i-weeks]').innerHTML = bars([['Week 1', 1820], ['Week 2', 2310], ['Week 3', 2580], ['Week 4', 2940]], value => 'S$' + value.toLocaleString('en-SG'));
 
   /* ---------- Settings ---------- */
   const profile = EC.read(profileKey, { phone: '', area: 'Kranji', about: '', notify: { neworder: true, payment: true, lowstock: true, report: false } });
@@ -599,7 +680,31 @@ function shopper(user) {
   const save = () => EC.write(treeKey, state);
   const farmName = id => (FARMS.find(f => f.id === id) || {}).name || id;
 
-  const show = initViews('tree');
+  const show = initViews('home');
+
+  /* ---------- Hamburger Side Drawer ---------- */
+  const shopDrawer = $('#shop-drawer');
+  const drawerToggle = $('[data-drawer-toggle]');
+  const drawerClose = $('[data-drawer-close]');
+  const drawerBackdrop = $('[data-drawer-backdrop]');
+  function setShopDrawer(open) {
+    if (!shopDrawer) return;
+    shopDrawer.classList.toggle('is-open', open);
+    shopDrawer.inert = !open;
+    if (drawerBackdrop) drawerBackdrop.hidden = !open;
+    if (drawerToggle) drawerToggle.setAttribute('aria-expanded', open);
+    if (open) drawerClose?.focus({ preventScroll: true });
+  }
+  drawerToggle?.addEventListener('click', () => setShopDrawer(!shopDrawer?.classList.contains('is-open')));
+  drawerClose?.addEventListener('click', () => { setShopDrawer(false); drawerToggle?.focus(); });
+  drawerBackdrop?.addEventListener('click', () => setShopDrawer(false));
+  shopDrawer?.querySelectorAll('nav a').forEach(link => link.addEventListener('click', () => setShopDrawer(false)));
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && shopDrawer?.classList.contains('is-open')) {
+      setShopDrawer(false);
+      drawerToggle?.focus();
+    }
+  });
 
   /* ---------- My tree ---------- */
   const art = $('[data-tree-art]'), label = $('[data-tree-label]'), meter = $('[data-tree-meter]'),
@@ -607,13 +712,30 @@ function shopper(user) {
   function renderTree() {
     const stage = STAGE_AT.filter(v => state.water >= v).length - 1;
     const next = STAGE_AT[stage + 1];
+    const pctWidth = Math.min(100, state.water / STAGE_AT[4] * 100) + '%';
     drawTree(art, stage);
     label.textContent = TREE_STAGES[stage];
-    meter.style.width = Math.min(100, state.water / STAGE_AT[4] * 100) + '%';
-    info.textContent = next ? `${next - state.water} water to ${TREE_STAGES[stage + 1]}` : 'Fully grown! Claim your produce box.';
+    meter.style.width = pctWidth;
+    const homeMeter = $('[data-home-meter]');
+    if (homeMeter) homeMeter.style.width = pctWidth;
+    const homeRewardNote = $('[data-home-reward-note]');
+    if (homeRewardNote) {
+      homeRewardNote.textContent = next
+        ? `${next - state.water} water to ${TREE_STAGES[stage + 1]} · ${STAGE_AT[4] - state.water} away from your free produce box.`
+        : 'Tree fully grown! Open My tree to claim your free produce box.';
+    }
+    const stepsWrap = $('[data-tree-steps]');
+    if (stepsWrap) {
+      stepsWrap.innerHTML = TREE_STAGES.map((name, i) => {
+        const cls = i === stage ? ' is-current' : i < stage ? ' is-done' : '';
+        return `<span class="shop-tree-step${cls}">${name.replace(' tree', '')}</span>`;
+      }).join('');
+    }
+    info.textContent = next ? `${next - state.water} water to ${TREE_STAGES[stage + 1]} · ${STAGE_AT[4] - state.water} to your produce box` : 'Fully grown! Claim your produce box.';
     document.querySelectorAll('[data-water]').forEach(el => el.textContent = state.water);
+    document.querySelectorAll('[data-home-stage]').forEach(el => el.textContent = TREE_STAGES[stage]);
+    document.querySelectorAll('[data-home-boxes], [data-boxes]').forEach(el => el.textContent = state.boxes);
     $('[data-streak]').textContent = state.streak;
-    $('[data-boxes]').textContent = state.boxes;
     const done = state.lastCheckin === today;
     checkBtn.disabled = done; checkBtn.textContent = done ? 'Checked in ✓' : 'Check in +5';
     harvestBtn.hidden = !!next;
@@ -633,7 +755,7 @@ function shopper(user) {
   }));
   harvestBtn.addEventListener('click', () => {
     state.water = 0; state.boxes += 1; save(); renderTree();
-    toast('🎁 Produce box claimed! A new seed is planted.');
+    toast('Produce box claimed! Your next tree starts from a seed.');
   });
 
   /* ---------- Shop farms ---------- */
@@ -642,7 +764,7 @@ function shopper(user) {
     { id: 'herbs', num: 2, label: 'Herbs & Aromatics', sub: 'Fragrant Thai basil, mint, mixed herbs & spring onions' },
     { id: 'fruits', num: 3, label: 'Fruits & Vegetables', sub: 'Vine cherry tomatoes, crisp cucumbers, okra & gourds' },
     { id: 'seasonal', num: 4, label: 'Seasonal Harvest', sub: 'Rotating microgreens, dou miao, nai bai & water spinach' },
-    { id: 'bundles', num: 5, label: 'Farm Bundles', sub: 'Value multi-crop packs straight from a single partner farm' }
+    { id: 'bundles', num: 5, label: 'Farm Bundles', sub: 'Multi-crop packs from one local farm' }
   ];
   const PRODUCTS = [
     { id: 'kailan', name: 'Kai Lan', farm: 'kranji', unit: '300 g', price: 2.8, was: 3.9, category: 'leafy', stock: 14 },
@@ -692,10 +814,12 @@ function shopper(user) {
   let boxMode = location.hash === '#harvest-box';
   let cart = boxMode ? boxCart : shopCart;
   let boxSize = 5, fillingRecipe = false;
+  const webglAvailable = window.EverCropFarmShop ? window.EverCropFarmShop.isWebGLSupported() : false;
+  let shopViewMode = webglAvailable ? 'stall' : 'grid';
   let shopCategoryIdx = 0;
+  let shopCategory = 'all';
   let shopFarmFilter = '';
   let shopFulfilment = 'pickup';
-  const webglAvailable = window.EverCropFarmShop ? window.EverCropFarmShop.isWebGLSupported() : false;
 
   // Positions follow the four-column harvest-crops.webp sheet.
   const cropDetails = {
@@ -728,12 +852,42 @@ function shopper(user) {
   const fulfilment = $('[data-box-fulfilment]'), recipeButton = $('[data-box-recipe]');
   const recipeStatus = $('[data-box-recipe-status]'), suggestionButton = $('[data-box-suggestion]');
   const farmFilterBar = $('[data-farm-filter-bar]'), farmFilterLabel = $('[data-farm-filter-label]');
-  const farmStage = $('[data-farm-stage]'), boxStand = $('[data-harvest-stand]') || $('.harvest-stand');
+  const farmStage = $('[data-farm-stage]'), marketPanel = $('[data-market-panel]');
   const stageTitle = $('[data-stage-title]'), stageSub = $('[data-stage-sub]');
   const stageLive = $('[data-stage-live]'), stageEmpty = $('[data-stage-empty]');
   const farmLoading = $('[data-farm-loading]');
-
+  const viewToggleBtns = [...document.querySelectorAll('[data-shop-view]')];
+  const marketGrid = $('[data-market-grid]');
+  const marketPills = $('[data-market-pills]');
+  const marketSearch = $('[data-market-search]');
   let farmScene = null, farmSceneFailed = false, farmSceneInitPromise = null;
+
+  const marketFilterOptions = [{ id: 'all', label: 'All harvest' }, ...CATEGORIES];
+  if (marketPills) {
+    marketPills.innerHTML = marketFilterOptions.map(c =>
+      `<button type="button" data-market-cat="${c.id}" aria-pressed="${c.id === shopCategory}">${esc(c.label)}</button>`
+    ).join('');
+    marketPills.addEventListener('click', e => {
+      const btn = e.target.closest('[data-market-cat]');
+      if (!btn) return;
+      shopFarmFilter = '';
+      shopCategory = btn.dataset.marketCat;
+      const idx = CATEGORIES.findIndex(c => c.id === shopCategory);
+      if (idx >= 0) shopCategoryIdx = idx;
+      renderShop();
+    });
+  }
+  marketSearch?.addEventListener('input', () => renderShop());
+  viewToggleBtns.forEach(btn => btn.addEventListener('click', () => {
+    const next = btn.dataset.shopView;
+    if (next === 'stall' && (!webglAvailable || farmSceneFailed)) {
+      toast('3D view requires WebGL — using Catalog Grid');
+      return;
+    }
+    if (next === shopViewMode) return;
+    shopViewMode = next;
+    renderShopRoute();
+  }));
 
   const itemCount = basket => Object.values(basket).reduce((total, qty) => total + qty, 0);
   const available = p => boxMode ? !p.shopOnly : !p.boxOnly;
@@ -792,18 +946,23 @@ function shopper(user) {
     return recommendedProduct || pairing();
   }
 
-  function getFilteredShopList() {
+  function getFilteredShopList(forStall = false) {
     if (boxMode) {
       const query = search ? search.value.trim().toLowerCase() : '';
       const [bed] = beds[bedIndex];
       return PRODUCTS.filter(p => available(p) && (bed === 'all' || cropDetails[p.id]?.[0] === bed)
         && (p.name.toLowerCase().includes(query) || productSource(p).toLowerCase().includes(query)));
     }
-    if (shopFarmFilter) {
-      return PRODUCTS.filter(p => available(p) && p.farm === shopFarmFilter);
+    if (forStall) {
+      if (shopFarmFilter) return PRODUCTS.filter(p => available(p) && p.farm === shopFarmFilter);
+      const cat = CATEGORIES[shopCategoryIdx] || CATEGORIES[0];
+      return PRODUCTS.filter(p => available(p) && p.category === cat.id);
     }
-    const cat = CATEGORIES[shopCategoryIdx];
-    return PRODUCTS.filter(p => available(p) && p.category === cat.id);
+    const q = marketSearch ? marketSearch.value.trim().toLowerCase() : '';
+    return PRODUCTS.filter(p => available(p)
+      && (!shopFarmFilter || p.farm === shopFarmFilter)
+      && (shopFarmFilter || shopCategory === 'all' || p.category === shopCategory)
+      && (!q || p.name.toLowerCase().includes(q) || productSource(p).toLowerCase().includes(q)));
   }
 
   function renderFarmFilterBar() {
@@ -814,36 +973,33 @@ function shopper(user) {
     }
   }
 
-  function showStageError(msg) {
+  function fallbackToGrid(msg) {
     farmSceneFailed = true;
     if (farmLoading) farmLoading.hidden = true;
-    if (stageEmpty) {
-      const p = stageEmpty.querySelector('[data-stage-empty-text]');
-      const b = stageEmpty.querySelector('[data-stage-clear]');
-      if (p) p.textContent = msg;
-      if (b) b.hidden = true;
-      stageEmpty.hidden = false;
-    }
+    shopViewMode = 'grid';
+    if (msg) toast(msg);
+    renderShopRoute();
   }
 
   async function ensureFarmScene(direction = 0) {
-    if (boxMode || farmSceneFailed) return;
+    if (boxMode || shopViewMode !== 'stall' || farmSceneFailed) return;
     if (document.body.hidden) {
       requestAnimationFrame(() => ensureFarmScene(direction));
       return;
     }
     if ($('[data-view="shop"]').hidden) return;
     if (!webglAvailable || !window.EverCropFarmShop) {
-      showStageError('Interactive 3D farm view requires WebGL support in your browser.');
+      fallbackToGrid();
       return;
     }
     if (!farmScene && !farmSceneInitPromise) {
-      farmLoading.hidden = false;
+      if (farmLoading) farmLoading.hidden = false;
       farmScene = window.EverCropFarmShop.createScene({
         canvas: $('[data-farm-canvas]'),
         viewportEl: $('[data-farm-viewport]'),
         tagsContainer: $('[data-crate-tags]'),
         inspectorEl: $('[data-farm-inspector]'),
+        getProductArt: p => cropArt(p),
         onPick: (id, source) => {
           if (source === 'decrement') {
             adjustCartItem(id, -1, false);
@@ -851,14 +1007,14 @@ function shopper(user) {
           }
           return adjustCartItem(id, 1, false);
         },
-        onFallbackNeeded: msg => showStageError(msg)
+        onFallbackNeeded: msg => fallbackToGrid(msg)
       });
       farmSceneInitPromise = farmScene.init().then(() => {
-        farmLoading.hidden = true;
+        if (farmLoading) farmLoading.hidden = true;
         syncFarmScene(0);
       }).catch(() => {
         farmScene = null;
-        showStageError('Unable to initialise the 3D farm stand on this device.');
+        fallbackToGrid();
       });
     } else if (farmSceneInitPromise) {
       await farmSceneInitPromise;
@@ -867,13 +1023,13 @@ function shopper(user) {
   }
 
   function syncFarmScene(direction = 0) {
-    if (!farmScene || boxMode) return;
-    const list = getFilteredShopList();
-    const cat = CATEGORIES[shopCategoryIdx];
+    if (!farmScene || boxMode || shopViewMode !== 'stall') return;
+    const list = getFilteredShopList(true);
+    const cat = CATEGORIES[shopCategoryIdx] || CATEGORIES[0];
     const title = shopFarmFilter ? farmName(shopFarmFilter) : cat.label;
     const sub = shopFarmFilter ? `${list.length} fresh item${list.length === 1 ? '' : 's'} harvested this week` : cat.sub;
-    stageTitle.textContent = title;
-    stageSub.textContent = sub;
+    if (stageTitle) stageTitle.textContent = title;
+    if (stageSub) stageSub.textContent = sub;
     if (stageEmpty) {
       const p = stageEmpty.querySelector('[data-stage-empty-text]');
       const b = stageEmpty.querySelector('[data-stage-clear]');
@@ -925,9 +1081,9 @@ function shopper(user) {
 
   function renderShop(sync3D = true, direction = 0) {
     renderFarmFilterBar();
-    const list = getFilteredShopList();
 
     if (boxMode) {
+      const list = getFilteredShopList(false);
       const [, title] = beds[bedIndex];
       if (bedTitle.textContent !== title) bedTitle.textContent = title;
       const full = itemCount(cart) >= boxSize;
@@ -947,10 +1103,37 @@ function shopper(user) {
       return;
     }
 
-    if (sync3D) {
+    if (shopViewMode === 'stall' && sync3D) {
       if (!farmScene) ensureFarmScene(direction);
       else syncFarmScene(direction);
     }
+
+    const list = getFilteredShopList(false);
+    marketPills?.querySelectorAll('[data-market-cat]').forEach(btn => {
+      btn.setAttribute('aria-pressed', !shopFarmFilter && btn.dataset.marketCat === shopCategory);
+    });
+    $('[data-market-empty]').hidden = list.length > 0;
+    marketGrid.innerHTML = list.map(p => {
+      const count = shopCart[p.id] || 0;
+      const full = count >= p.stock;
+      const pct = p.was && p.was > p.price ? Math.round((p.was - p.price) / p.was * 100) : 0;
+      const left = Math.max(0, p.stock - count);
+      const action = count > 0
+        ? quantity(p, full)
+        : `<button type="button" class="btn btn-primary btn-sm" data-pick="${p.id}" aria-label="Add ${esc(p.name)} to basket" aria-disabled="${full}">${p.stock ? 'Add to basket' : 'Sold out'}</button>`;
+      return `<article class="card market-card">
+        <span class="market-art" aria-hidden="true">${cropArt(p)}</span>
+        <h3>${esc(p.name)}</h3>
+        <small>${esc(productSource(p))} · ${esc(p.unit)}</small>
+        <div class="market-price-row">
+          <strong>${money(p.price)}</strong>
+          ${p.was ? `<s>${money(p.was)}</s>` : ''}
+          ${pct ? `<span class="harvest-save">-${pct}%</span>` : ''}
+        </div>
+        <small>${left} pack${left === 1 ? '' : 's'} left today</small>
+        ${action}
+      </article>`;
+    }).join('');
   }
 
   function renderCart() {
@@ -978,21 +1161,25 @@ function shopper(user) {
           <b class="cart-price">${money(cart[p.id] * p.price)}</b>
         </div>`;
       }).join('')
-      : `<p class="cart-empty">${boxMode ? 'Your basket is empty. Pick a crop to get started.' : 'Your harvest basket is empty. Tap any vegetable crate on the stand to drop it in.'}</p>`;
+      : `<p class="cart-empty">${boxMode ? 'Your basket is empty. Pick a crop to get started.' : 'Your harvest basket is empty. Add fresh produce from any local farm.'}</p>`;
 
     if (!boxMode) {
       $('[data-cart-subtotal]').textContent = money(subtotal);
-      $('[data-cart-fee]').textContent = fee ? `${money(fee)} (${farms} farm${farms > 1 ? 's' : ''})` : '$0.00 (Free pickup)';
+      $('[data-cart-fee]').textContent = fee ? `${money(fee)} (${farms} farm${farms > 1 ? 's' : ''})` : 'S$0.00 (Free pickup)';
     }
     $('[data-cart-total]').textContent = money(total);
     $('[data-cart-saved]').textContent = money(saved);
     $('[data-cart-note]').textContent = boxMode ? 'Completed boxes earn +30 water toward your tree.'
       : farms > 1 ? `Goes to ${farms} farms as separate orders · +${farms * 30} water`
-        : 'No minimum order · Pay by PayNow once the farm confirms · +30 water';
+        : 'PayNow checkout · +30 water per farm order';
     $('[data-checkout]').disabled = boxMode ? !full || !fulfilment.value : !lines.length;
     emptyBasket.hidden = !lines.length;
     miniBasket.hidden = false;
     $('[data-cart-bar-text]').textContent = boxMode ? `${count}/${boxSize} · ${money(total)}` : `${count} item${count === 1 ? '' : 's'} · ${money(total)}`;
+    const navBasketBtn = $('[data-nav-basket]');
+    const navBasketCount = $('[data-nav-basket-count]');
+    if (navBasketCount) navBasketCount.textContent = count;
+    if (navBasketBtn) navBasketBtn.classList.toggle('has-items', count > 0);
     if (!boxMode) return;
     const preview = lines.flatMap(p => Array(Math.min(cart[p.id], boxSize)).fill(p)).slice(0, boxSize);
     basketPreview.innerHTML = preview.map(cropArt).join('');
@@ -1053,6 +1240,19 @@ function shopper(user) {
     }
   });
   addEventListener('resize', () => { if (!isMobileDrawerMode()) setBasketDrawer(false); });
+  $('[data-nav-basket]')?.addEventListener('click', () => {
+    if ($('[data-view="shop"]').hidden) {
+      location.hash = '#shop';
+      requestAnimationFrame(() => {
+        if (isMobileDrawerMode()) setBasketDrawer(true);
+        else basketHeading.focus();
+      });
+    } else if (isMobileDrawerMode()) {
+      setBasketDrawer(!basketPanel.classList.contains('is-open'));
+    } else {
+      basketHeading.focus();
+    }
+  });
 
   emptyBasket.addEventListener('click', () => {
     Object.keys(cart).forEach(id => delete cart[id]);
@@ -1078,13 +1278,14 @@ function shopper(user) {
     if (!button) return;
     const { pick, inc, dec } = button.dataset;
     const id = pick || inc || dec;
+    if (button.getAttribute('aria-disabled') === 'true') return;
     const inBasket = basketLines.contains(button);
     const restoreFocus = document.activeElement === button;
     adjustCartItem(id, dec ? -1 : 1, !inBasket && !dec);
-    const area = inBasket ? basketLines : grid;
+    const area = inBasket ? basketLines : (boxMode ? grid : marketGrid);
     const action = pick ? 'pick' : dec ? 'dec' : 'inc';
     const updated = area.querySelector(`[data-${action}="${id}"]`);
-    if (restoreFocus) (updated || (inBasket ? basketHeading : grid.querySelector(`[data-pick="${id}"]`)))?.focus({ preventScroll: true });
+    if (restoreFocus) (updated || (inBasket ? basketHeading : area.querySelector(`[data-pick="${id}"], [data-inc="${id}"]`)))?.focus({ preventScroll: true });
     if (restoreFocus && button === suggestionButton) basketHeading.focus({ preventScroll: true });
   });
 
@@ -1096,6 +1297,7 @@ function shopper(user) {
     }
     shopFarmFilter = '';
     shopCategoryIdx = (shopCategoryIdx + step + CATEGORIES.length) % CATEGORIES.length;
+    shopCategory = CATEGORIES[shopCategoryIdx].id;
     renderShop(true, step);
     if (stageLive) stageLive.textContent = `Viewing ${CATEGORIES[shopCategoryIdx].label}`;
   }
@@ -1169,17 +1371,25 @@ function shopper(user) {
     document.querySelectorAll('[data-box-only]').forEach(el => el.hidden = !boxMode);
     document.querySelectorAll('[data-shop-only]').forEach(el => el.hidden = boxMode);
     $('[data-shop-title]').textContent = boxMode ? 'Build a Harvest Box' : 'Shop farms';
-    $('[data-shop-intro]').textContent = boxMode ? 'Pick a box size, fill it with fresh harvests, and choose how to receive it.'
-      : 'Farm prices, harvested this week. Every order earns +30 water.';
+    $('[data-shop-intro]').textContent = boxMode ? 'Pick a box size, fill it with fresh harvests, and choose delivery or pickup.'
+      : 'Farm-gate prices, harvested this week. +30 water per order.';
     $('[data-basket-title]').textContent = boxMode ? 'Your harvest box' : 'Harvest basket';
-    $('[data-checkout-label]').textContent = boxMode ? 'Place order via PayNow' : 'Place order';
+    $('[data-checkout-label]').textContent = boxMode ? 'Place PayNow order' : 'Place order';
+    viewToggleBtns.forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.shopView === shopViewMode));
     if (boxMode) {
-      farmStage.hidden = true;
+      if (farmStage) farmStage.hidden = true;
+      if (marketPanel) marketPanel.hidden = true;
       farmScene?.setVisible(false);
     } else {
-      farmStage.hidden = false;
-      ensureFarmScene(0);
-      farmScene?.setVisible(true);
+      const showStall = shopViewMode === 'stall' && !farmSceneFailed;
+      if (farmStage) farmStage.hidden = !showStall;
+      if (marketPanel) marketPanel.hidden = showStall;
+      if (showStall) {
+        ensureFarmScene(0);
+        farmScene?.setVisible(true);
+      } else {
+        farmScene?.setVisible(false);
+      }
     }
     renderShop();
     renderCart();
@@ -1196,7 +1406,7 @@ function shopper(user) {
       cart = boxMode ? boxCart : shopCart;
       setBasketDrawer(false);
       renderShopRoute();
-    } else if (!boxMode && isShopView) {
+    } else if (!boxMode && isShopView && shopViewMode === 'stall' && !farmSceneFailed) {
       ensureFarmScene(0);
       farmScene?.setVisible(true);
     } else if (!isShopView) {
@@ -1212,10 +1422,67 @@ function shopper(user) {
     { id: '#0987', date: '14 Nov', farm: 'neotiew', status: 'Delivered', items: [{ name: 'Cherry Tomato', qty: 3, price: 4.2, was: 5.9 }] }
   ];
   const sum = (o, k) => o.items.reduce((n, i) => n + i.qty * (k === 'saved' ? i.was - i.price : i.price), 0) + (k === 'saved' ? 0 : (o.fee || 0));
+  $('[data-home-produce]').innerHTML = PRODUCTS.filter(p => ['kailan', 'xbc', 'tomato', 'spinach'].includes(p.id)).map(p => {
+    const pct = p.was && p.was > p.price ? Math.round((p.was - p.price) / p.was * 100) : 0;
+    return `<article class="card market-card">
+      <span class="market-art" aria-hidden="true">${cropArt(p)}</span>
+      <h3>${esc(p.name)}</h3>
+      <small>${esc(farmName(p.farm))} · ${esc(p.unit)}</small>
+      <div class="market-price-row">
+        <strong>${money(p.price)}</strong>
+        ${p.was ? `<s>${money(p.was)}</s>` : ''}
+        ${pct ? `<span class="harvest-save">-${pct}%</span>` : ''}
+      </div>
+      <small>${p.stock} packs left today</small>
+      <a href="#shop" class="btn btn-primary btn-sm" data-home-category="${p.category}">Shop ${esc(p.name)}</a>
+    </article>`;
+  }).join('');
+  $('[data-home-produce]').addEventListener('click', event => {
+    const link = event.target.closest('[data-home-category]');
+    if (!link) return;
+    shopFarmFilter = '';
+    shopCategory = link.dataset.homeCategory;
+    const idx = CATEGORIES.findIndex(c => c.id === shopCategory);
+    if (idx >= 0) shopCategoryIdx = idx;
+    renderShop();
+  });
+  $('[data-home-farms]').innerHTML = FARMS.slice(0, 4).map(farm =>
+    `<article class="card market-card shop-farm-card">
+      <span class="shop-farm-zone">${esc(farm.area)}</span>
+      <h3>${esc(farm.name)}</h3>
+      <div class="farm-tags">${farm.produce.map(t => `<i>${esc(t)}</i>`).join('')}</div>
+      <a href="#shop" data-home-farm="${farm.id}" class="btn btn-ghost btn-sm">Browse farm</a>
+    </article>`
+  ).join('');
+  $('[data-home-farms]').addEventListener('click', event => {
+    const link = event.target.closest('[data-home-farm]');
+    if (!link) return;
+    shopFarmFilter = link.dataset.homeFarm;
+    renderShop();
+  });
   const STATUS = { Confirmed: 'wait', 'On the way': 'go', Delivered: 'ok' };
   function renderOrders() {
-    $('[data-o-count]').textContent = orders.length;
-    $('[data-o-spent]').textContent = money(orders.reduce((n, o) => n + sum(o), 0));
+    const latest = orders[0];
+    const orderText = $('[data-home-order]');
+    const orderSub = $('[data-home-order-sub]');
+    const orderBadge = $('[data-home-order-badge]');
+    if (latest) {
+      const origin = latest.fulfilment ? `Harvest Box (${latest.fulfilment})` : farmName(latest.farm);
+      const qty = latest.items.reduce((n, item) => n + item.qty, 0);
+      orderText.textContent = `${latest.id} · ${origin}`;
+      if (orderSub) orderSub.textContent = `${qty} item${qty === 1 ? '' : 's'} · ${money(sum(latest))} · ${latest.date}`;
+      if (orderBadge) {
+        orderBadge.hidden = false;
+        orderBadge.className = `badge ${STATUS[latest.status] || 'ok'}`;
+        orderBadge.textContent = latest.status;
+      }
+    } else {
+      orderText.textContent = 'No orders yet — pick fresh greens to earn +30 water.';
+      if (orderSub) orderSub.textContent = 'Orders and pickup tracking appear here';
+      if (orderBadge) orderBadge.hidden = true;
+    }
+    document.querySelectorAll('[data-o-count]').forEach(el => el.textContent = orders.length);
+    document.querySelectorAll('[data-o-spent]').forEach(el => el.textContent = money(orders.reduce((n, o) => n + sum(o), 0)));
     document.querySelectorAll('[data-saved]').forEach(el => el.textContent = money(orders.reduce((n, o) => n + sum(o, 'saved'), 0)));
     $('[data-my-orders]').innerHTML = orders.map(o => `<tr>
       <td>${o.id}</td><td>${o.date}</td><td>${o.fulfilment ? `Harvest Box<br><small>${esc(o.fulfilment)} · PayNow</small>` : `${farmName(o.farm)}${o.delivery ? `<br><small>${esc(o.delivery)}</small>` : ''}`}</td>
@@ -1270,10 +1537,10 @@ function shopper(user) {
   const shopFarmBtn = $('[data-shop-farm]');
   const activeFarm = () => (document.querySelector('.farm-item.active') || {}).dataset?.id || FARMS[0].id;
   const syncShopBtn = () => { shopFarmBtn.textContent = `Shop ${farmName(activeFarm())}`; };
-  document.querySelectorAll('.pin, .farm-item').forEach(el => el.addEventListener('click', syncShopBtn));
+  $('[data-map]').addEventListener('farmselect', syncShopBtn);
   shopFarmBtn.addEventListener('click', () => {
     shopFarmFilter = activeFarm();
-    renderShop(true, 0);
+    renderShop();
     location.hash = '#shop';
   });
 

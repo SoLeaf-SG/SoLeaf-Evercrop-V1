@@ -107,7 +107,7 @@
     const ctx = canvas.getContext('2d');
     const stripeW = 32;
     for (let x = 0; x < 256; x += stripeW) {
-      ctx.fillStyle = (x / stripeW) % 2 === 0 ? '#245432' : '#f5ebd3';
+      ctx.fillStyle = (x / stripeW) % 2 === 0 ? '#15803D' : '#FFFFFF';
       ctx.fillRect(x, 0, stripeW, 128);
     }
     ctx.fillStyle = 'rgba(0,0,0,0.08)';
@@ -126,15 +126,15 @@
     canvas.height = 220;
     const ctx = canvas.getContext('2d');
 
-    ctx.fillStyle = '#1f4a2c';
+    ctx.fillStyle = '#0F2E1A';
     ctx.fillRect(0, 0, 1024, 220);
 
-    ctx.strokeStyle = '#d7be82';
+    ctx.strokeStyle = '#4ADE80';
     ctx.lineWidth = 6;
     ctx.strokeRect(18, 18, 988, 184);
 
     // Subtle botanical corner leaves
-    ctx.fillStyle = '#5a9a46';
+    ctx.fillStyle = '#22C55E';
     [76, 948].forEach((cx, idx) => {
       ctx.save();
       ctx.translate(cx, 110);
@@ -173,9 +173,9 @@
       counterWood: new THREE.MeshStandardMaterial({ map: woodLight, roughness: 0.68, metalness: 0.03 }),
       wicker: new THREE.MeshStandardMaterial({ map: wicker, roughness: 0.84, metalness: 0.02 }),
       awning: new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.8, metalness: 0.02 }),
-      creamWall: new THREE.MeshStandardMaterial({ color: 0xf4ebd6, roughness: 0.92 }),
-      forestTrim: new THREE.MeshStandardMaterial({ color: 0x255331, roughness: 0.72 }),
-      terracotta: new THREE.MeshStandardMaterial({ color: 0xc2562d, roughness: 0.7 }),
+      creamWall: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.92 }),
+      forestTrim: new THREE.MeshStandardMaterial({ color: 0x0f2e1a, roughness: 0.72 }),
+      terracotta: new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 }),
       plaqueCream: new THREE.MeshStandardMaterial({ color: 0xfcf6e6, roughness: 0.6 }),
       linerCream: new THREE.MeshStandardMaterial({ color: 0xf7f0dd, roughness: 0.86 }),
       soil: new THREE.MeshStandardMaterial({ color: 0x5c422c, roughness: 0.95 }),
@@ -522,6 +522,7 @@
       this.tagsContainer = options.tagsContainer;
       this.inspectorEl = options.inspectorEl;
       this.onPick = options.onPick;
+      this.getProductArt = options.getProductArt;
       this.onStep = options.onStep;
       this.onInspectChange = options.onInspectChange;
       this.onFallbackNeeded = options.onFallbackNeeded;
@@ -594,8 +595,8 @@
       this.canvas.addEventListener('webglcontextlost', this._onContextLost);
 
       this.scene = new THREE.Scene();
-      this.scene.background = new THREE.Color(0xf4ebd6);
-      this.scene.fog = new THREE.Fog(0xf4ebd6, 13, 24);
+      this.scene.background = new THREE.Color(0xf3faf5);
+      this.scene.fog = new THREE.Fog(0xf3faf5, 13, 24);
 
       this.camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 45);
       this._updateCameraForAspect(width / height);
@@ -875,9 +876,9 @@
             : p.stock <= 5 ? `<em class="ct-badge low">${p.stock} left</em>`
               : '';
 
-        btn.innerHTML = `<span class="ct-name">${this._esc(p.name)}</span><span class="ct-meta"><span>${this._esc(p.unit)}</span><b>$${p.price.toFixed(2)}</b></span>${badge}`;
+        btn.innerHTML = `<span class="ct-name">${this._esc(p.name)}</span><span class="ct-meta"><span>${this._esc(p.unit)}</span><b>S$${p.price.toFixed(2)}</b></span>${badge}`;
         const stockAria = left > 0 ? (left === 1 ? '1 pack available' : `${left} packs available`) : 'maximum stock reached';
-        btn.setAttribute('aria-label', `${p.name}, ${this.getFarmName(p.farm)}, ${p.unit}, $${p.price.toFixed(2)}, ${stockAria}`);
+        btn.setAttribute('aria-label', `${p.name}, ${this.getFarmName(p.farm)}, ${p.unit}, S$${p.price.toFixed(2)}, ${stockAria}`);
 
         btn.addEventListener('pointerenter', e => {
           this.lastPointerType = e.pointerType || 'mouse';
@@ -926,7 +927,7 @@
         else if (p.stock <= 5) html = `<em class="ct-badge low">${p.stock} left</em>`;
         if (html) entry.tagEl.insertAdjacentHTML('beforeend', html);
         const stockAria = left > 0 ? (left === 1 ? '1 pack available' : `${left} packs available`) : 'maximum stock reached';
-        entry.tagEl.setAttribute('aria-label', `${p.name}, ${this.getFarmName(p.farm)}, ${p.unit}, $${p.price.toFixed(2)}, ${stockAria}`);
+        entry.tagEl.setAttribute('aria-label', `${p.name}, ${this.getFarmName(p.farm)}, ${p.unit}, S$${p.price.toFixed(2)}, ${stockAria}`);
       });
 
       const shownId = this.pinnedId || this.hoveredId;
@@ -1033,14 +1034,15 @@
       this.inspectorEl.classList.toggle('is-hover-only', !pinned);
       this.inspectorEl.innerHTML = `
         <div class="fi-top">
-          <div>
+          <span class="fi-photo" aria-hidden="true">${this.getProductArt?.(p) || ''}</span>
+          <div class="fi-name">
             <strong>${this._esc(p.name)}</strong>
             <span>${this._esc(this.getFarmName(p.farm))} · ${this._esc(p.unit)}</span>
           </div>
           ${pinned ? '<button type="button" class="fi-close" data-fi-close aria-label="Close item details">×</button>' : ''}
         </div>
         <div class="fi-mid">
-          <div class="fi-price"><b>$${p.price.toFixed(2)}</b>${p.was ? `<s>$${p.was.toFixed(2)}</s>` : ''}</div>
+          <div class="fi-price"><b>S$${p.price.toFixed(2)}</b></div>
           <span class="fi-stock ${badgeClass}">${stockText}</span>
         </div>
         ${p.subtitle ? `<p class="fi-desc">${this._esc(p.subtitle)}</p>` : ''}
@@ -1064,7 +1066,8 @@
       const py = (-v.y * 0.5 + 0.5) * vh;
 
       const cardW = Math.min(232, vw - 24);
-      const cardH = pinned ? 152 : 122;
+      this.inspectorEl.style.width = `${cardW}px`;
+      const cardH = this.inspectorEl.offsetHeight;
       let leftPos = Math.max(12, Math.min(vw - cardW - 12, px - cardW / 2));
       let topPos;
       if (py > cardH + 24) {
@@ -1081,7 +1084,6 @@
         }
       }
 
-      this.inspectorEl.style.width = `${cardW}px`;
       this.inspectorEl.style.left = `${Math.round(leftPos)}px`;
       this.inspectorEl.style.top = `${Math.round(topPos)}px`;
 
