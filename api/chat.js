@@ -121,15 +121,34 @@ module.exports = async function chat(req, res) {
 
   const { campaign, harvestRecipe, language, messages } = req.body || {};
   const recipeMode = harvestRecipe != null;
+  const recipePrompt = typeof harvestRecipe?.prompt === 'string'
+    ? harvestRecipe.prompt.trim().replace(/\s+/g, ' ').slice(0, 200)
+    : '';
   if (recipeMode && (campaign || !Number.isInteger(harvestRecipe.remaining) ||
     harvestRecipe.remaining < 1 || harvestRecipe.remaining > 8 ||
     !Array.isArray(harvestRecipe.selected) || harvestRecipe.selected.length > 7 ||
+    (harvestRecipe.prompt !== undefined && typeof harvestRecipe.prompt !== 'string') ||
     harvestRecipe.selected.some(id => typeof id !== 'string' || !Object.hasOwn(HARVEST_CATALOG, id)))) {
     return res.status(400).json({ error: 'Choose a valid harvest box selection.' });
   }
-  const draftPrompt = recipeMode ? `Complete a Singapore farm box for a coherent meal. Catalog: ${JSON.stringify(HARVEST_CATALOG)}.
+  const draftPrompt = recipeMode
+    ? (recipePrompt
+      ? `Match a shopper's cooking request to available Harvest Box farm stock in Singapore and write a matching recipe.
+Shopper wants to cook: "${recipePrompt}".
+Catalog IDs & names (ONLY suggest IDs from this object): ${JSON.stringify(HARVEST_CATALOG)}.
+Already in shopper's box: ${JSON.stringify(harvestRecipe.selected)}.
+Remaining empty box slots: ${harvestRecipe.remaining}.
+Rules:
+1. Pick ONLY catalog IDs that genuinely fit the requested dish or ingredients (between 0 and ${harvestRecipe.remaining} unique IDs).
+2. Prefer missing ingredients first; only repeat an already-selected ID if the shopper explicitly asks for more/extra.
+3. Do NOT pad with unrelated extra greens if specific items were requested (e.g. "tomato scrambled eggs" -> ["tomato","eggs"]).
+4. Every farm produce or protein ingredient used in "steps" MUST come strictly from "ids" (do not invent other fresh vegetables or meats not in "ids").
+5. If nothing in the catalog matches, return "ids": [], "pantry": [], "steps": [].
+Return JSON only: {"name":"short 2-5 word dish label","ids":["catalog id"],"note":"short 1-sentence note of matched & unstocked items","prepTime":"e.g. 15 mins","servings":"e.g. 2 servings","pantry":["2 cloves garlic","1 tbsp cooking oil"],"steps":["Step 1...","Step 2...","Step 3..."]}.`
+      : `Complete a Singapore farm box for a coherent meal and write a recipe using those ingredients. Catalog: ${JSON.stringify(HARVEST_CATALOG)}.
 Selected product IDs: ${JSON.stringify(harvestRecipe.selected)}. Choose exactly ${harvestRecipe.remaining} additional catalog IDs.
-Prefer varied ingredients and complement what is already selected. Return JSON only: {"name":"short meal name","ids":["catalog id"]}.`
+Prefer varied ingredients and complement what is already selected. Every fresh ingredient in "steps" must come strictly from the selected/chosen catalog items.
+Return JSON only: {"name":"short meal name","ids":["catalog id"],"prepTime":"e.g. 20 mins","servings":"e.g. 2 servings","pantry":["basic pantry staple"],"steps":["Step 1...","Step 2...","Step 3..."]}.`)
     : campaign ? campaignPrompt(campaign, language) : '';
   const suggestPromo = campaign?.suggestPromo === true;
   if (campaign && !draftPrompt) {
@@ -179,10 +198,27 @@ Prefer varied ingredients and complement what is already selected. Return JSON o
     const data = await response.json();
     const answer = data.choices?.[0]?.message?.content?.trim();
     if (answer && recipeMode) {
-      const { name, ids } = JSON.parse(answer);
+      const { name, ids, note, prepTime, servings, pantry, steps } = JSON.parse(answer);
+      const rawIds = Array.isArray(ids) ? ids : [];
+      const cleanIds = [...new Set(rawIds.filter(id => typeof id === 'string' && Object.hasOwn(HARVEST_CATALOG, id)))]
+        .slice(0, harvestRecipe.remaining);
+      const cleanList = (arr, maxItems, maxChars) => Array.isArray(arr)
+        ? arr.filter(x => typeof x === 'string' && x.trim()).slice(0, maxItems).map(x => x.trim().slice(0, maxChars))
+        : [];
       if (typeof name === 'string' && name.trim() && Array.isArray(ids) &&
-        ids.length === harvestRecipe.remaining && ids.every(id => typeof id === 'string' && Object.hasOwn(HARVEST_CATALOG, id))) {
-        return res.status(200).json({ recipe: { name: name.trim().slice(0, 80), ids } });
+        (recipePrompt ? cleanIds.length <= harvestRecipe.remaining : cleanIds.length === harvestRecipe.remaining)) {
+        return res.status(200).json({
+          recipe: {
+            name: name.trim().slice(0, 80),
+            ids: cleanIds,
+            source: 'groq',
+            ...(typeof note === 'string' && note.trim() ? { note: note.trim().slice(0, 140) } : {}),
+            ...(typeof prepTime === 'string' && prepTime.trim() ? { prepTime: prepTime.trim().slice(0, 30) } : {}),
+            ...(typeof servings === 'string' && servings.trim() ? { servings: servings.trim().slice(0, 30) } : {}),
+            pantry: cleanList(pantry, 6, 70),
+            steps: cleanList(steps, 6, 260)
+          }
+        });
       }
     } else if (answer && suggestPromo) {
       const { code, discount, validDays } = JSON.parse(answer);

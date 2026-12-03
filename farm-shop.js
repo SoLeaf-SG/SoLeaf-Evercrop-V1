@@ -148,12 +148,23 @@
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fff8e7';
-    ctx.font = '700 60px Manrope, Inter, sans-serif';
-    ctx.fillText(title.toUpperCase(), 512, 104);
+    let titleSize = 60;
+    const upperTitle = title.toUpperCase();
+    ctx.font = `700 ${titleSize}px Manrope, Inter, sans-serif`;
+    while (ctx.measureText(upperTitle).width > 760 && titleSize > 38) {
+      titleSize -= 2;
+      ctx.font = `700 ${titleSize}px Manrope, Inter, sans-serif`;
+    }
+    ctx.fillText(upperTitle, 512, 102);
 
     ctx.fillStyle = '#d9e7cb';
-    ctx.font = '600 28px Inter, sans-serif';
-    ctx.fillText(subtitle, 512, 158);
+    let subSize = 27;
+    ctx.font = `600 ${subSize}px Inter, sans-serif`;
+    while (ctx.measureText(subtitle).width > 780 && subSize > 18) {
+      subSize -= 1;
+      ctx.font = `600 ${subSize}px Inter, sans-serif`;
+    }
+    ctx.fillText(subtitle, 512, 156);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.encoding = THREE.sRGBEncoding;
@@ -696,7 +707,7 @@
       this.stallGroup.add(part(THREE, geos.box, materials.frameWood, 6.62, 0.1, 0.14, 0, 3.58, 0.84));
 
       // Category signboard
-      this.signTex = makeSignTexture(THREE, 'Leafy Greens', 'Fresh From Local SG Farms');
+      this.signTex = makeSignTexture(THREE, 'Leafy Greens', 'Fresh harvested kailan, bayam, chye sim & crisp greens');
       const signMat = new THREE.MeshStandardMaterial({ map: this.signTex, roughness: 0.65 });
       this.signMesh = new THREE.Mesh(geos.box, signMat);
       this.signMesh.scale.set(4.6, 0.86, 0.09);

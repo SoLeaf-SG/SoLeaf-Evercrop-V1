@@ -207,11 +207,24 @@
                     <label><input type="radio" name="box-size" value="8"><span>Family <small>8 items</small></span></label>
                   </div>
                 </div>
-                <div class="shop-tools" data-box-only hidden>
-                  <label class="search"><i data-i="search"></i><input type="search" placeholder="Find produce" aria-label="Search produce" data-search></label>
-                  <button type="button" class="btn btn-sm box-recipe" data-box-recipe data-box-only hidden aria-label="Fill with AI Recipe"><i data-i="bolt"></i> AI recipe</button>
+                <form class="shop-tools box-prompt-form" data-box-only hidden data-box-prompt-form>
+                  <div class="box-prompt-row">
+                    <label class="search box-prompt-field">
+                      <i data-i="bot"></i>
+                      <input type="text" placeholder="Type what you want to cook (e.g. steamed fish, tomato egg stir-fry, pesto salad)" aria-label="Type what you want to cook to auto-add matching ingredients" maxlength="160" data-box-prompt>
+                    </label>
+                    <button type="submit" class="btn btn-sm box-recipe" data-box-recipe data-box-only hidden aria-label="Match ingredients and add to basket"><i data-i="bolt"></i> AI match &amp; add</button>
+                  </div>
+                  <div class="box-prompt-chips" role="group" aria-label="Try a cooking prompt">
+                    <span class="box-prompt-chips-label">Try:</span>
+                    <button type="button" class="box-prompt-chip" data-recipe-idea="Steamed barramundi with garlic greens">Steamed fish &amp; greens</button>
+                    <button type="button" class="box-prompt-chip" data-recipe-idea="Cherry tomato &amp; scrambled eggs">Tomato &amp; eggs</button>
+                    <button type="button" class="box-prompt-chip" data-recipe-idea="Oyster mushroom &amp; kale omelet">Mushroom omelet</button>
+                    <button type="button" class="box-prompt-chip" data-recipe-idea="Thai basil &amp; cherry tomato pasta">Thai basil pasta</button>
+                    <button type="button" class="box-prompt-chip" data-recipe-idea="Fresh garden salad bowl">Salad bowl</button>
+                  </div>
                   <p class="box-recipe-status" role="status" data-box-recipe-status data-box-only hidden></p>
-                </div>
+                </form>
               </div>
               <div class="farm-filter-bar" data-farm-filter-bar hidden>
                 <span data-farm-filter-label></span>
@@ -220,15 +233,7 @@
 
               <!-- Interactive 3D Farm Stall -->
               <section class="farm-stage" aria-labelledby="farm-stage-title" data-farm-stage data-shop-only>
-                <div class="farm-stage-head">
-                  <button type="button" class="stage-arrow head-arrow" data-cat-step="-1" aria-label="Previous produce category">‹</button>
-                  <div class="farm-sign">
-                    <span class="farm-sign-tag" data-stage-tag>Singapore Partner Farms · Fresh Harvest</span>
-                    <h2 id="farm-stage-title" data-stage-title>Leafy Greens</h2>
-                    <p data-stage-sub>Tap any vegetable crate to inspect details &amp; add to your Harvest Basket.</p>
-                  </div>
-                  <button type="button" class="stage-arrow head-arrow" data-cat-step="1" aria-label="Next produce category">›</button>
-                </div>
+                <h2 id="farm-stage-title" class="sr-only" data-stage-title>Leafy Greens</h2>
                 <div class="farm-viewport" data-farm-viewport>
                   <button type="button" class="stage-arrow prev" data-cat-step="-1" aria-label="Previous produce category">‹</button>
                   <canvas class="farm-canvas" data-farm-canvas role="img" aria-label="Interactive 3D wooden vegetable display stand"></canvas>
@@ -261,15 +266,9 @@
                 </section>
               </div>
 
-              <!-- Harvest Box Stand (only used in #harvest-box) -->
-              <section class="harvest-stand" aria-labelledby="harvest-bed-title" data-box-only hidden>
-                <div class="harvest-stand-head">
-                  <button type="button" class="bed-arrow" data-bed-step="-1" aria-label="Previous farm bed">‹</button>
-                  <h2 id="harvest-bed-title" aria-live="polite">All produce</h2>
-                  <button type="button" class="bed-arrow" data-bed-step="1" aria-label="Next farm bed">›</button>
-                </div>
-                <div class="produce-grid harvest-bed" data-produce></div>
-                <p class="cart-empty" data-empty hidden>No crops match in this bed.</p>
+              <!-- AI Recipe Card (revealed only after AI match & add in #harvest-box) -->
+              <section class="harvest-stand" aria-labelledby="ai-recipe-title" data-box-recipe-section hidden>
+                <div class="ai-recipe-card" data-box-recipe-view></div>
               </section>
             </div>
 

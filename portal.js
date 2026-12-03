@@ -838,15 +838,15 @@ function shopper(user) {
     bundle: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#f2ecdc"/><rect x="13" y="29" width="38" height="22" rx="4" fill="#b7834e"/><rect x="11" y="28" width="42" height="6" rx="2" fill="#8b5e34"/><circle cx="24" cy="23" r="8" fill="#3f8a3c"/><circle cx="38" cy="22" r="9" fill="#63ae45"/><circle cx="31" cy="25" r="5" fill="#d93a26"/><path d="M13 39h38" stroke="#1f4a2c" stroke-width="4"/></svg>'
   };
 
-  const beds = [['all', 'All produce'], ['greens', 'Leafy greens'], ['herbs', 'Herbs'], ['fruit', 'Tomatoes']];
-  let bedIndex = 0;
-  const grid = $('[data-produce]'), search = $('[data-search]');
+  const boxRecipeSection = $('[data-box-recipe-section]'), boxRecipeView = $('[data-box-recipe-view]');
+  const boxPromptForm = $('[data-box-prompt-form]'), boxPrompt = $('[data-box-prompt]');
+  const recipeChips = [...document.querySelectorAll('[data-recipe-idea]')];
+  let activeRecipe = null;
   const basketLines = $('[data-cart-lines]');
   const basketPanel = $('#harvest-basket');
   const basketBackdrop = $('[data-cart-backdrop]');
   const basketClose = $('[data-cart-close]');
   const basketHeading = $('.cart h2');
-  const bedTitle = $('#harvest-bed-title');
   const basketPreview = $('[data-basket-preview]'), miniBasket = $('[data-cart-bar]'), miniBasketJump = $('[data-cart-jump]');
   const emptyBasket = $('[data-empty-basket]');
   const fulfilment = $('[data-box-fulfilment]'), recipeButton = $('[data-box-recipe]');
@@ -908,20 +908,296 @@ function shopper(user) {
     const priorities = boxCart.barramundi ? ['basil', 'kailan'] : (boxCart.eggs ? ['oyster', 'spinach'] : ['eggs', 'oyster']);
     return PRODUCTS.find(p => p.id === [...priorities, ...recipeOrder].find(id => !boxCart[id]));
   };
-  async function requestRecipe(remaining) {
+  async function requestRecipe(remaining, prompt = '') {
+    const cleanPrompt = typeof prompt === 'string' ? prompt.trim().slice(0, 160) : '';
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ harvestRecipe: { remaining, selected: Object.keys(boxCart) } }),
+        body: JSON.stringify({
+          harvestRecipe: {
+            remaining,
+            selected: Object.keys(boxCart),
+            ...(cleanPrompt ? { prompt: cleanPrompt } : {})
+          }
+        }),
         signal: AbortSignal.timeout(10000)
       });
       if (!response.ok) return null;
       const { recipe } = await response.json();
-      if (typeof recipe?.name === 'string' && Array.isArray(recipe.ids) && recipe.ids.length === remaining
-        && recipe.ids.every(id => PRODUCTS.some(p => p.id === id))) return recipe;
+      const validIds = Array.isArray(recipe?.ids)
+        && recipe.ids.every(id => PRODUCTS.some(p => p.id === id && !p.shopOnly));
+      const lengthOk = cleanPrompt ? recipe.ids.length <= remaining : recipe.ids.length === remaining;
+      if (typeof recipe?.name === 'string' && validIds && lengthOk) return recipe;
     } catch { /* The built-in pairing is available offline. */ }
     return null;
+  }
+
+  const RECIPE_MATCH_RULES = [
+    { id: 'barramundi', exact: ['barramundi', 'seabass', 'sea bass', 'fish fillet', 'fish'], dish: ['steamed fish', 'pan seared', 'grilled fish', 'baked fish', 'fish soup', 'asam', 'ikan', 'seafood', 'poke'], broad: ['high protein', 'healthy dinner', 'lemon butter'] },
+    { id: 'eggs', exact: ['egg', 'eggs'], dish: ['omelet', 'omelette', 'scrambled', 'frittata', 'quiche', 'shakshuka', 'carbonara', 'steamed egg', 'poached', 'soft boiled', 'fried egg', 'brunch', 'breakfast', 'steamboat', 'hotpot', 'hot pot', 'trio egg'], broad: ['fried rice', 'congee', 'porridge', 'ramen', 'pancake'] },
+    { id: 'tomato', exact: ['tomato', 'tomatoes', 'cherry tomato'], dish: ['shakshuka', 'caprese', 'bruschetta', 'marinara', 'bolognese', 'salsa', 'salad', 'salad bowl'], broad: ['pasta', 'spaghetti', 'pizza', 'sandwich', 'toast', 'brunch', 'mediterranean'] },
+    { id: 'oyster', exact: ['mushroom', 'mushrooms', 'oyster mushroom'], dish: ['stir fry', 'stir-fry', 'omelet', 'omelette', 'steamboat', 'hotpot', 'hot pot', 'ramen', 'risotto', 'tofu', 'vegan', 'vegetarian'], broad: ['garlic butter', 'pasta', 'fried rice', 'soup', 'udon'] },
+    { id: 'kailan', exact: ['kailan', 'kai lan', 'gai lan', 'chinese broccoli'], dish: ['garlic greens', 'greens', 'oyster sauce', 'stir fry', 'stir-fry', 'zi char', 'hor fun', 'leafy', 'veggies', 'vegetables'], broad: ['noodle', 'wonton', 'fried rice', 'roast', 'asian'] },
+    { id: 'xbc', exact: ['xiao bai cai', 'bok choy', 'pak choi', 'bai cai'], dish: ['garlic greens', 'stir fry', 'stir-fry', 'steamboat', 'hotpot', 'hot pot', 'braised', 'veggies', 'vegetables'], broad: ['greens', 'leafy', 'ramen', 'udon', 'miso', 'tofu', 'dumpling', 'noodle'] },
+    { id: 'chyesim', exact: ['chye sim', 'choy sum', 'caisim'], dish: ['steamboat', 'hotpot', 'hot pot', 'noodle soup', 'ban mian', 'wanton'], broad: ['greens', 'leafy', 'veggies', 'vegetables', 'soup', 'broth', 'congee', 'porridge', 'yong tau foo'] },
+    { id: 'bayam', exact: ['bayam', 'amaranth', 'chinese spinach'], dish: ['trio egg', 'three egg', 'ikan bilis', 'anchovy', 'porridge', 'congee', 'steamboat', 'hotpot', 'hot pot'], broad: ['greens', 'leafy', 'soup', 'broth'] },
+    { id: 'butterhead', exact: ['butterhead', 'lettuce'], dish: ['salad', 'salad bowl', 'lettuce wrap', 'wrap', 'sandwich', 'burger', 'caesar', 'poke', 'blt', 'taco'], broad: ['bowl', 'brunch', 'mediterranean'] },
+    { id: 'kale', exact: ['kale', 'curly kale'], dish: ['salad', 'salad bowl', 'omelet', 'omelette', 'smoothie', 'grain bowl', 'harvest bowl', 'minestrone', 'keto', 'superfood'], broad: ['soup', 'juice', 'healthy'] },
+    { id: 'spinach', exact: ['spinach', 'baby spinach', 'palak', 'saag'], dish: ['salad', 'salad bowl', 'frittata', 'quiche', 'palak', 'saag', 'lasagna', 'alfredo', 'smoothie'], broad: ['leafy', 'curry', 'risotto', 'pasta', 'soup', 'toast', 'brunch'] },
+    { id: 'basil', exact: ['basil', 'thai basil', 'sweet basil', 'pesto'], dish: ['pad krapow', 'pad kra pao', 'thai', 'green curry', 'red curry', 'margherita', 'caprese', 'pho', 'three cup', 'san bei', 'laksa'], broad: ['pasta', 'spaghetti', 'pizza', 'curry', 'herb', 'herbs'] },
+    { id: 'mint', exact: ['mint', 'peppermint', 'spearmint'], dish: ['mojito', 'mint tea', 'mocktail', 'lemonade', 'larb', 'summer roll', 'rice paper', 'vietnamese', 'raita', 'chutney', 'pho'], broad: ['tea', 'drink', 'smoothie', 'lamb', 'herb', 'herbs'] },
+    { id: 'herbs', exact: ['mixed herbs', 'herb', 'herbs', 'thyme', 'rosemary', 'parsley', 'oregano'], dish: ['garlic butter', 'pan seared', 'roast', 'roasted', 'baked', 'grilled', 'seasoning'], broad: ['mediterranean', 'soup', 'stew', 'risotto', 'pasta'] },
+    { id: 'micro', exact: ['microgreen', 'microgreens', 'sprout', 'sprouts'], dish: ['salad', 'salad bowl', 'avocado toast', 'poke', 'grain bowl', 'eggs benedict', 'garnish'], broad: ['toast', 'brunch', 'healthy'] }
+  ];
+
+  function hasRecipeKeyword(text, term) {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[\s-]+/g, '[\\s-]+');
+    return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:s|es)?(?=$|[^a-z0-9])`, 'i').test(text);
+  }
+
+  function matchRecipeIngredients(prompt) {
+    const scored = RECIPE_MATCH_RULES.map(rule => {
+      let score = 0;
+      if (rule.exact.some(t => hasRecipeKeyword(prompt, t))) score += 10;
+      if (rule.dish.some(t => hasRecipeKeyword(prompt, t))) score += 6;
+      if (rule.broad.some(t => hasRecipeKeyword(prompt, t))) score += 3;
+      return { id: rule.id, score };
+    }).filter(entry => entry.score > 0);
+    if (!scored.length) return [];
+    const maxScore = Math.max(...scored.map(s => s.score));
+    const cutoff = maxScore >= 10 ? 6 : maxScore >= 6 ? 5 : 3;
+    return scored
+      .filter(entry => entry.score >= cutoff)
+      .sort((a, b) => b.score - a.score)
+      .map(entry => entry.id);
+  }
+
+  function setRecipeStatus(message = '', tone = '') {
+    recipeStatus.textContent = message;
+    recipeStatus.classList.toggle('is-added', tone === 'added');
+    recipeStatus.classList.toggle('is-miss', tone === 'miss');
+  }
+
+  function buildRecipePlan(prompt, recipeIds, suggestion = null) {
+    const cleanIds = [...new Set(recipeIds)].filter(id => PRODUCTS.some(p => p.id === id && !p.shopOnly));
+    const items = cleanIds.map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
+    if (!items.length) return null;
+
+    if (suggestion?.steps?.length) {
+      return {
+        title: suggestion.name || 'AI Harvest Recipe',
+        subtitle: suggestion.note || 'Tailored from the ingredients matched in your Harvest Box.',
+        prepTime: suggestion.prepTime || '15–20 mins',
+        servings: suggestion.servings || '2 servings',
+        ids: cleanIds,
+        pantry: Array.isArray(suggestion.pantry) ? suggestion.pantry : [],
+        steps: suggestion.steps,
+        source: suggestion.source === 'groq' ? 'groq' : 'local'
+      };
+    }
+
+    const q = (prompt || '').toLowerCase();
+    const has = id => cleanIds.includes(id);
+    const joinNames = list => {
+      const names = list.map(p => p.name);
+      if (names.length <= 1) return names[0] || '';
+      if (names.length === 2) return `${names[0]} & ${names[1]}`;
+      return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`;
+    };
+
+    const leafies = items.filter(p => cropDetails[p.id]?.[0] === 'greens');
+    const herbsList = items.filter(p => cropDetails[p.id]?.[0] === 'herbs');
+    const others = items.filter(p => !['eggs', 'barramundi'].includes(p.id));
+
+    if (has('barramundi') && (hasRecipeKeyword(q, 'steamed') || hasRecipeKeyword(q, 'fish') || hasRecipeKeyword(q, 'greens'))) {
+      const sideText = others.length ? joinNames(others) : 'Ginger & Soy Aromatics';
+      const prepVeg = others.length ? `Trim and rinse ${joinNames(others)} until crisp, cutting thicker stems to even lengths.` : 'Julienne fresh ginger and thinly slice spring aromatics for steaming.';
+      const cookVeg = others.length ? `Blanch ${joinNames(others)} for 60–90 seconds, drain thoroughly, and toss in warm garlic oil.` : 'Drizzle piping-hot aromatic oil over the finished fillet just before serving.';
+      return {
+        title: `Steamed Barramundi with ${sideText}`,
+        subtitle: 'Matched 1:1 with the fish and greens auto-added to your Harvest Box.',
+        prepTime: '18 mins',
+        servings: '2 servings',
+        ids: cleanIds,
+        pantry: ['2 cloves garlic, minced', '3 slices fresh ginger', '1.5 tbsp light soy sauce', '1 tsp sesame oil'],
+        steps: [
+          prepVeg,
+          'Pat the Barramundi fillet dry, top with ginger slices, and steam over high heat for 8–9 minutes until opaque and flaky.',
+          cookVeg,
+          `Plate the steamed Barramundi alongside ${others.length ? joinNames(others) : 'warm rice'} and spoon the soy-garlic jus over top.`
+        ],
+        source: 'local'
+      };
+    }
+
+    if (has('tomato') && has('eggs') && !hasRecipeKeyword(q, 'pasta') && !hasRecipeKeyword(q, 'salad') && !hasRecipeKeyword(q, 'omelet')) {
+      const extras = items.filter(p => !['tomato', 'eggs'].includes(p.id));
+      const extraStep = extras.length ? `Fold in ${joinNames(extras)} just before turning off the heat so everything stays tender and vibrant.` : 'Scatter chopped kitchen scallions over top if desired and serve hot over jasmine rice.';
+      return {
+        title: extras.length ? `Wok Cherry Tomato, Egg & ${joinNames(extras)}` : 'Wok-Style Cherry Tomato & Scrambled Eggs',
+        subtitle: 'Matched 1:1 with the farm tomatoes and eggs added to your Harvest Box.',
+        prepTime: '12 mins',
+        servings: '2 servings',
+        ids: cleanIds,
+        pantry: ['2 tbsp cooking oil', '1 tbsp tomato sauce or light soy sauce', '1/2 tsp sugar', 'Pinch of salt & white pepper'],
+        steps: [
+          'Whisk the Eggs in a bowl with a pinch of salt and white pepper until pale yellow; halve the Cherry Tomatoes.',
+          'Heat 1 tbsp oil over medium-high heat, softly scramble the Eggs until 80% set, then lift out to a clean plate.',
+          'Sauté Cherry Tomatoes in the remaining oil for 2 minutes until juicy and lightly blistered, seasoning with sauce and sugar.',
+          `Return the silky Eggs to the wok and gently fold together with the tomatoes. ${extraStep}`
+        ],
+        source: 'local'
+      };
+    }
+
+    if (has('eggs') && (hasRecipeKeyword(q, 'omelet') || hasRecipeKeyword(q, 'omelette') || hasRecipeKeyword(q, 'frittata'))) {
+      const fillings = others.length ? joinNames(others) : 'Farm Herbs';
+      return {
+        title: `Farmhouse ${fillings} Omelet`,
+        subtitle: 'Matched directly to the omelet ingredients in your Harvest Box.',
+        prepTime: '12 mins',
+        servings: '2 servings',
+        ids: cleanIds,
+        pantry: ['1 tbsp olive oil or butter', '1 clove garlic, minced', 'Salt & cracked black pepper'],
+        steps: [
+          `Wash and chop ${fillings} into bite-size pieces; beat the Eggs with a pinch of salt and black pepper.`,
+          `Sauté garlic and ${fillings} in an oiled skillet over medium heat for 3–4 minutes until tender and fragrant.`,
+          'Pour the whisked Eggs evenly over the warm fillings, gently tilting the pan to let raw egg settle underneath.',
+          'Once edges set and the center stays creamy, fold in half and serve straight from the skillet.'
+        ],
+        source: 'local'
+      };
+    }
+
+    if (hasRecipeKeyword(q, 'pasta') || hasRecipeKeyword(q, 'spaghetti') || hasRecipeKeyword(q, 'pesto')) {
+      return {
+        title: `${joinNames(items)} Homemade Pasta`,
+        subtitle: 'Matched directly to the fresh herbs, produce, and toppers in your Harvest Box.',
+        prepTime: '20 mins',
+        servings: '2 servings',
+        ids: cleanIds,
+        pantry: ['180 g dried spaghetti or linguine', '2 tbsp extra-virgin olive oil', '2 cloves garlic, thinly sliced', 'Pinch of salt & chilli flakes'],
+        steps: [
+          'Boil pasta in salted water until al dente, scooping aside 1/2 cup of starchy pasta water before draining.',
+          `Prep your box harvest: rinse and trim ${joinNames(items)}${has('tomato') ? ', halving Cherry Tomatoes for quick bursting' : ''}.`,
+          `Warm olive oil and sliced garlic gently, then toss in ${others.length ? joinNames(others) : joinNames(items)} until fragrant and lightly glazed.`,
+          `Add drained pasta plus a splash of pasta water, fold together until emulsified${has('eggs') ? ', stirring beaten Egg gently off heat for richness' : ''}, and serve warm.`
+        ],
+        source: 'local'
+      };
+    }
+
+    if (hasRecipeKeyword(q, 'salad') || hasRecipeKeyword(q, 'bowl')) {
+      return {
+        title: `Crisp ${items[0]?.name || 'Harvest'} Garden Salad Bowl`,
+        subtitle: 'Matched directly to every salad green and topping in your Harvest Box.',
+        prepTime: '10 mins',
+        servings: '2 servings',
+        ids: cleanIds,
+        pantry: ['2 tbsp extra-virgin olive oil', '1 tbsp lemon juice or balsamic glaze', 'Salt & cracked black pepper'],
+        steps: [
+          `Rinse ${joinNames(items)} in chilled water and pat or spin thoroughly dry so dressing clings cleanly.`,
+          'Whisk olive oil, lemon juice, salt, and black pepper in a mixing bowl into a bright vinaigrette.',
+          `${has('eggs') || has('barramundi') ? `Pan-sear or boil ${has('barramundi') ? 'Barramundi' : 'Eggs'} quickly for protein, while tossing greens with dressing.` : `Toss all greens${has('tomato') ? ' and halved Cherry Tomatoes' : ''} lightly in the dressing.`}`,
+          `Transfer into wide bowls${has('micro') ? ' and crown with Microgreens Mix' : ''} just before serving.`
+        ],
+        source: 'local'
+      };
+    }
+
+    if (hasRecipeKeyword(q, 'steamboat') || hasRecipeKeyword(q, 'hotpot') || hasRecipeKeyword(q, 'hot pot') || hasRecipeKeyword(q, 'soup')) {
+      const veggies = items.filter(p => !['eggs', 'barramundi'].includes(p.id));
+      return {
+        title: `Warm ${veggies[0]?.name || 'Farm'} Hotpot & Broth`,
+        subtitle: 'Matched directly to all produce and proteins in your Harvest Box.',
+        prepTime: '20 mins',
+        servings: '2–3 servings',
+        ids: cleanIds,
+        pantry: ['1 L chicken or vegetable stock', '2 cloves smashed garlic', '1 tbsp light soy sauce', '1 tsp sesame oil'],
+        steps: [
+          'Bring stock, smashed garlic, and soy sauce to a rolling simmer in a shallow pot or wok.',
+          `Wash and arrange ${joinNames(items)} cleanly on serving platters.`,
+          `${has('oyster') ? 'Add Oyster Mushrooms first to enrich the broth with umami for 3 minutes. ' : ''}${has('barramundi') ? 'Poach sliced Barramundi gently for 3–4 minutes until tender. ' : ''}`,
+          `Swirl in ${leafies.length ? joinNames(leafies) : joinNames(veggies)}${has('eggs') ? ' and crack Eggs right into the simmering pot' : ''}; drizzle sesame oil to finish.`
+        ],
+        source: 'local'
+      };
+    }
+
+    const stepCookProtein = has('barramundi') ? 'Sear or steam the Barramundi cleanly for 6–8 minutes and set aside warm. '
+      : has('eggs') ? 'Whisk the Eggs with a pinch of salt and soft-scramble first before lifting aside. ' : '';
+    const aromaticList = [...herbsList, ...(has('oyster') ? [PRODUCTS.find(p => p.id === 'oyster')] : [])].filter(Boolean);
+    const greensAndRest = items.filter(p => !['barramundi', 'eggs', 'oyster'].includes(p.id) && cropDetails[p.id]?.[0] !== 'herbs');
+    return {
+      title: suggestion?.name || (items.length <= 2 ? `Garlic ${joinNames(items)} Stir-Fry` : `${items[0].name} & ${items[1].name} Farm Table`),
+      subtitle: 'Matched 1:1 with the farm produce currently paired in your Harvest Box.',
+      prepTime: '15 mins',
+      servings: '2 servings',
+      ids: cleanIds,
+      pantry: ['2 cloves garlic, minced', '1 tbsp cooking oil', '1 tbsp oyster sauce or light soy sauce', '2 tbsp water'],
+      steps: [
+        `Rinse and trim ${joinNames(items)} cleanly so stems, leaves, and aromatics cook evenly.`,
+        `${stepCookProtein}Warm cooking oil and minced garlic in a wide pan over high heat until fragrant.`,
+        `${greensAndRest.length ? `Toss in ${joinNames(greensAndRest)}` : `Add ${joinNames(items)}`}${aromaticList.length && greensAndRest.length ? ` alongside ${joinNames(aromaticList)}` : ''} with a splash of water and stir-fry for 2–3 minutes.`,
+        `Glaze with oyster or soy sauce${has('eggs') || has('barramundi') ? `, reunite with your ${has('barramundi') ? 'Barramundi' : 'Eggs'},` : ''} and serve immediately.`
+      ],
+      source: 'local'
+    };
+  }
+
+  function renderBoxRecipeView() {
+    if (!boxRecipeView || !activeRecipe) return;
+    const plan = activeRecipe;
+    const items = plan.ids.map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
+    const inCount = items.filter(p => boxCart[p.id] > 0).length;
+    const full = itemCount(boxCart) >= boxSize;
+    boxRecipeView.innerHTML = `
+      <div class="ai-recipe-head">
+        <div class="ai-recipe-title-wrap">
+          <div class="ai-recipe-pills">
+            <span class="ai-recipe-badge">${icon(plan.source === 'groq' ? 'bot' : 'bolt')} ${plan.source === 'groq' ? 'Groq AI recipe' : 'AI matched recipe'}</span>
+            <span class="ai-recipe-meta">${esc(plan.prepTime)}</span>
+            <span class="ai-recipe-meta">${esc(plan.servings)}</span>
+          </div>
+          <h2 id="ai-recipe-title">${esc(plan.title)}</h2>
+          <p class="ai-recipe-sub">${esc(plan.subtitle)}</p>
+        </div>
+      </div>
+      <div class="ai-recipe-body">
+        <div class="ai-recipe-box">
+          <div class="ai-recipe-section-head">
+            <h3>Matched box ingredients</h3>
+            <span class="ai-recipe-count">${inCount}/${items.length} in basket</span>
+          </div>
+          <ul class="ai-recipe-ing-list">
+            ${items.map(p => {
+              const inBox = (boxCart[p.id] || 0) > 0;
+              return `<li class="ai-recipe-ing${inBox ? ' is-in' : ''}">
+                <span class="ai-recipe-thumb" aria-hidden="true">${cropArt(p)}</span>
+                <div class="ai-recipe-ing-info">
+                  <b>${esc(p.name)}</b>
+                  <span>${esc(productSource(p))} · ${esc(p.unit)} · ${money(p.price)}</span>
+                </div>
+                ${inBox
+                  ? `<span class="ai-recipe-pill-in">In box (${boxCart[p.id]})</span>`
+                  : `<button type="button" class="btn btn-outline btn-sm" data-pick="${p.id}" ${full ? 'aria-disabled="true"' : ''}>+ Re-add</button>`}
+              </li>`;
+            }).join('')}
+          </ul>
+          ${plan.pantry.length ? `<div class="ai-recipe-pantry">
+            <span class="ai-recipe-pantry-label">Basic kitchen staples</span>
+            <ul class="ai-recipe-pantry-tags">${plan.pantry.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+          </div>` : ''}
+        </div>
+        <div class="ai-recipe-method">
+          <div class="ai-recipe-section-head">
+            <h3>Cooking steps</h3>
+            <span class="ai-recipe-meta">${plan.steps.length} steps</span>
+          </div>
+          <ol class="ai-recipe-steps">${plan.steps.map(step => `<li><span>${esc(step)}</span></li>`).join('')}</ol>
+        </div>
+      </div>`;
   }
 
   function showSuggestion(product) {
@@ -947,12 +1223,6 @@ function shopper(user) {
   }
 
   function getFilteredShopList(forStall = false) {
-    if (boxMode) {
-      const query = search ? search.value.trim().toLowerCase() : '';
-      const [bed] = beds[bedIndex];
-      return PRODUCTS.filter(p => available(p) && (bed === 'all' || cropDetails[p.id]?.[0] === bed)
-        && (p.name.toLowerCase().includes(query) || productSource(p).toLowerCase().includes(query)));
-    }
     if (forStall) {
       if (shopFarmFilter) return PRODUCTS.filter(p => available(p) && p.farm === shopFarmFilter);
       const cat = CATEGORIES[shopCategoryIdx] || CATEGORIES[0];
@@ -1043,7 +1313,7 @@ function shopper(user) {
       cart: shopCart,
       getFarmName: farmName,
       categoryTitle: title,
-      categorySub: shopFarmFilter ? 'Partner Farm Harvest' : 'Fresh From Local SG Farms',
+      categorySub: sub,
       direction
     });
   }
@@ -1057,7 +1327,6 @@ function shopper(user) {
       if (!cart[id]) delete cart[id];
       renderShop();
       renderCart();
-      if (triggerDomFly && delta > 0) flyToBasket(grid.querySelector(`[data-pick="${id}"] .crop-art`));
       return true;
     }
     const current = cart[id] || 0;
@@ -1083,23 +1352,8 @@ function shopper(user) {
     renderFarmFilterBar();
 
     if (boxMode) {
-      const list = getFilteredShopList(false);
-      const [, title] = beds[bedIndex];
-      if (bedTitle.textContent !== title) bedTitle.textContent = title;
-      const full = itemCount(cart) >= boxSize;
-      $('[data-empty]').hidden = list.length > 0;
-      grid.innerHTML = list.map(p => {
-        const q = cart[p.id] || 0;
-        return `<article class="produce harvest-crop${q ? ' is-picked' : ''}">
-          <button type="button" class="crop-pick" data-pick="${p.id}" aria-label="Pick ${esc(p.name)}, ${esc(p.unit)}, ${money(p.price)}" ${full ? 'aria-disabled="true"' : ''}>
-            <span class="crop-plot" aria-hidden="true">${cropArt(p)}<span class="crop-plus">+</span></span>
-            <span class="crop-ticket">
-              <span class="crop-caption"><b>${esc(p.name)}</b><span>${esc(productSource(p))} · ${esc(p.unit)}</span></span>
-              <span class="price-row"><strong>${money(p.price)}</strong>${p.was ? `<s>${money(p.was)}</s>` : ''}</span>
-            </span>
-          </button>
-        </article>`;
-      }).join('');
+      if (boxRecipeSection) boxRecipeSection.hidden = !activeRecipe;
+      if (activeRecipe) renderBoxRecipeView();
       return;
     }
 
@@ -1161,7 +1415,7 @@ function shopper(user) {
           <b class="cart-price">${money(cart[p.id] * p.price)}</b>
         </div>`;
       }).join('')
-      : `<p class="cart-empty">${boxMode ? 'Your basket is empty. Pick a crop to get started.' : 'Your harvest basket is empty. Add fresh produce from any local farm.'}</p>`;
+      : `<p class="cart-empty">${boxMode ? 'Your Harvest Box is empty. Type what you want to cook and click AI match & add.' : 'Your harvest basket is empty. Add fresh produce from any local farm.'}</p>`;
 
     if (!boxMode) {
       $('[data-cart-subtotal]').textContent = money(subtotal);
@@ -1193,30 +1447,7 @@ function shopper(user) {
     showSuggestion(suggestion);
     fulfilment.disabled = !full;
     recipeButton.disabled = full || fillingRecipe;
-  }
-
-  function flyToBasket(art) {
-    if (!art || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const from = art.getBoundingClientRect();
-    const target = (miniBasket.offsetWidth ? miniBasket : basketPreview).getBoundingClientRect();
-    if (target.bottom <= 0 || target.top >= innerHeight) {
-      art.classList.add('is-harvesting');
-      return;
-    }
-    const startX = from.left + from.width / 2 - 32, startY = from.top + from.height / 2 - 32;
-    const x = target.left + target.width / 2 - 32 - startX;
-    const y = target.top + target.height / 2 - 32 - startY;
-    const flying = art.cloneNode(true);
-    flying.classList.add('flying-crop');
-    flying.setAttribute('aria-hidden', 'true');
-    Object.assign(flying.style, { left: `${startX}px`, top: `${startY}px` });
-    document.body.append(flying);
-    const motion = flying.animate([
-      { transform: 'scale(.85)' },
-      { transform: `translate(${x * .45}px, ${y * .45 - 55}px) rotate(-12deg)`, offset: .46 },
-      { transform: `translate(${x}px, ${y}px) scale(.4) rotate(8deg)`, opacity: .15 }
-    ], { duration: 520, easing: 'ease-in-out' });
-    motion.finished.then(() => flying.remove(), () => flying.remove());
+    recipeChips.forEach(chip => { chip.disabled = full || fillingRecipe; });
   }
 
   const isMobileDrawerMode = () => matchMedia('(max-width: 1120px)').matches;
@@ -1256,7 +1487,10 @@ function shopper(user) {
 
   emptyBasket.addEventListener('click', () => {
     Object.keys(cart).forEach(id => delete cart[id]);
-    if (!boxMode) {
+    if (boxMode) {
+      activeRecipe = null;
+      setRecipeStatus('');
+    } else {
       saveShopCart();
       farmScene?.updateCartState(shopCart, PRODUCTS.filter(p => !p.boxOnly));
       toast('Harvest basket cleared');
@@ -1282,7 +1516,7 @@ function shopper(user) {
     const inBasket = basketLines.contains(button);
     const restoreFocus = document.activeElement === button;
     adjustCartItem(id, dec ? -1 : 1, !inBasket && !dec);
-    const area = inBasket ? basketLines : (boxMode ? grid : marketGrid);
+    const area = inBasket ? basketLines : (boxMode ? (boxRecipeView || basketLines) : marketGrid);
     const action = pick ? 'pick' : dec ? 'dec' : 'inc';
     const updated = area.querySelector(`[data-${action}="${id}"]`);
     if (restoreFocus) (updated || (inBasket ? basketHeading : area.querySelector(`[data-pick="${id}"], [data-inc="${id}"]`)))?.focus({ preventScroll: true });
@@ -1290,11 +1524,7 @@ function shopper(user) {
   });
 
   function stepCategory(step) {
-    if (boxMode) {
-      bedIndex = (bedIndex + step + beds.length) % beds.length;
-      renderShop();
-      return;
-    }
+    if (boxMode) return;
     shopFarmFilter = '';
     shopCategoryIdx = (shopCategoryIdx + step + CATEGORIES.length) % CATEGORIES.length;
     shopCategory = CATEGORIES[shopCategoryIdx].id;
@@ -1302,10 +1532,6 @@ function shopper(user) {
     if (stageLive) stageLive.textContent = `Viewing ${CATEGORIES[shopCategoryIdx].label}`;
   }
 
-  $('.harvest-stand-head').addEventListener('click', e => {
-    const arrow = e.target.closest('[data-bed-step]');
-    if (arrow) stepCategory(Number(arrow.dataset.bedStep));
-  });
   document.querySelectorAll('[data-cat-step]').forEach(btn => btn.addEventListener('click', () => {
     stepCategory(Number(btn.dataset.catStep));
   }));
@@ -1324,8 +1550,6 @@ function shopper(user) {
     shopFarmFilter = '';
     renderShop(true, 0);
   });
-  search?.addEventListener('input', () => renderShop());
-
   document.querySelectorAll('[name="shop-fulfilment"]').forEach(radio => radio.addEventListener('change', () => {
     shopFulfilment = radio.value;
     renderCart();
@@ -1339,32 +1563,80 @@ function shopper(user) {
       return;
     }
     boxSize = size;
+    setRecipeStatus('');
     renderShop();
     renderCart();
   }));
   fulfilment.addEventListener('change', renderCart);
-  recipeButton.addEventListener('click', async () => {
+
+  async function applyCookingPrompt(promptText) {
     if (!boxMode || fillingRecipe) return;
+    const cleanPrompt = (promptText ?? boxPrompt?.value ?? '').trim().replace(/\s+/g, ' ');
     const remaining = boxSize - itemCount(boxCart);
-    if (!remaining) return;
+    if (!remaining) {
+      setRecipeStatus(`Your ${boxSize}-item box is already full — remove an item or pick Family (8 items).`, 'miss');
+      return;
+    }
     const startingSize = boxSize, startingCart = JSON.stringify(boxCart);
     fillingRecipe = true;
-    recipeStatus.textContent = 'Finding a recipe…';
+    setRecipeStatus(cleanPrompt ? `Checking farm stock for "${cleanPrompt}"…` : 'Finding a recipe…');
     renderCart();
-    const suggestion = await requestRecipe(remaining);
+    const suggestion = await requestRecipe(remaining, cleanPrompt);
     fillingRecipe = false;
     if (!boxMode || boxSize !== startingSize || JSON.stringify(boxCart) !== startingCart) {
-      recipeStatus.textContent = '';
+      setRecipeStatus('');
+      renderCart();
+      return;
+    }
+    const itemNames = ids => ids.map(id => PRODUCTS.find(p => p.id === id)?.name).filter(Boolean).join(', ');
+    const sourceTag = suggestion?.source === 'groq' ? `Groq AI (${suggestion.name}) · ` : '';
+    if (cleanPrompt) {
+      const candidates = suggestion ? suggestion.ids : matchRecipeIngredients(cleanPrompt);
+      const wantsExtra = /\b(extra|more|another|double|2|two)\b/i.test(cleanPrompt);
+      const freshMatches = candidates.filter(id => !boxCart[id]);
+      const alreadyIn = candidates.filter(id => boxCart[id]);
+      const chosenPool = freshMatches.length ? freshMatches : (wantsExtra ? candidates : []);
+      const toAdd = chosenPool.slice(0, remaining);
+      const skipped = chosenPool.length - toAdd.length;
+      toAdd.forEach(id => boxCart[id] = (boxCart[id] || 0) + 1);
+      if (toAdd.length) {
+        activeRecipe = buildRecipePlan(cleanPrompt, [...toAdd, ...alreadyIn], suggestion);
+        const left = remaining - toAdd.length;
+        const tail = skipped > 0 ? ` (box full · ${skipped} more matched)`
+          : alreadyIn.length ? ` · ${itemNames(alreadyIn)} already in box`
+          : left ? ` · ${left} slot${left === 1 ? '' : 's'} left`
+          : ' · Box complete!';
+        setRecipeStatus(`${sourceTag}Auto-added ${itemNames(toAdd)}${tail}`, 'added');
+        toast(`Added ${toAdd.length} matching ingredient${toAdd.length === 1 ? '' : 's'}`);
+      } else if (alreadyIn.length) {
+        activeRecipe = buildRecipePlan(cleanPrompt, alreadyIn, suggestion);
+        setRecipeStatus(`${sourceTag}Already in your box: ${itemNames(alreadyIn)}. Tap + in your basket for another pack.`, 'miss');
+      } else {
+        const missNote = suggestion?.note || `No matching Harvest Box stock for "${cleanPrompt}" — we carry leafy greens, cherry tomatoes, herbs, oyster mushrooms, eggs & barramundi.`;
+        setRecipeStatus(`${sourceTag}${missNote}`, 'miss');
+      }
+      renderShop();
       renderCart();
       return;
     }
     const fallback = [pairing()?.id, ...recipeOrder].filter(id => id && !boxCart[id]);
     const ids = suggestion?.ids || [...new Set(fallback)].slice(0, remaining);
     ids.forEach(id => boxCart[id] = (boxCart[id] || 0) + 1);
-    recipeStatus.textContent = suggestion ? `${suggestion.name} · ${ids.length} added` : `Suggested harvest mix · ${ids.length} added`;
+    activeRecipe = buildRecipePlan(suggestion?.name || '', Object.keys(boxCart), suggestion);
+    setRecipeStatus(suggestion ? `${suggestion.source === 'groq' ? 'Groq AI · ' : ''}${suggestion.name} · ${ids.length} added` : `Suggested harvest mix · ${ids.length} added`, 'added');
     renderShop();
     renderCart();
+  }
+
+  boxPromptForm?.addEventListener('submit', e => {
+    e.preventDefault();
+    applyCookingPrompt(boxPrompt?.value || '');
   });
+  recipeChips.forEach(chip => chip.addEventListener('click', () => {
+    const idea = chip.dataset.recipeIdea || '';
+    if (boxPrompt) boxPrompt.value = idea;
+    applyCookingPrompt(idea);
+  }));
 
   function renderShopRoute() {
     $('[data-view="shop"]').dataset.shopMode = boxMode ? 'box' : 'shop';
@@ -1379,8 +1651,10 @@ function shopper(user) {
     if (boxMode) {
       if (farmStage) farmStage.hidden = true;
       if (marketPanel) marketPanel.hidden = true;
+      if (boxRecipeSection) boxRecipeSection.hidden = !activeRecipe;
       farmScene?.setVisible(false);
     } else {
+      if (boxRecipeSection) boxRecipeSection.hidden = true;
       const showStall = shopViewMode === 'stall' && !farmSceneFailed;
       if (farmStage) farmStage.hidden = !showStall;
       if (marketPanel) marketPanel.hidden = showStall;
@@ -1399,8 +1673,9 @@ function shopper(user) {
     const nextMode = location.hash === '#harvest-box';
     if (nextMode !== boxMode) {
       if (nextMode) {
-        bedIndex = 0;
-        if (search) search.value = '';
+        if (!itemCount(boxCart)) activeRecipe = null;
+        if (boxPrompt) boxPrompt.value = '';
+        setRecipeStatus('');
       }
       boxMode = nextMode;
       cart = boxMode ? boxCart : shopCart;
